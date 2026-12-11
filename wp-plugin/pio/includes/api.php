@@ -116,11 +116,17 @@ function pio_resumen_punto( WP_Post $p ): array {
 }
 
 function pio_api_puntos( WP_REST_Request $req ): WP_REST_Response {
-	$args = array(
-		'post_type'      => pio_tipo_punto(),
-		'post_status'    => 'publish',
-		'posts_per_page' => 500,
-		'no_found_rows'  => true,
+	$tipos = pio_tipos_puntos();
+	if ( ! $tipos ) {
+		return rest_ensure_response( array() );
+	}
+	$args = pio_args_idioma(
+		array(
+			'post_type'      => $tipos,
+			'post_status'    => 'publish',
+			'posts_per_page' => 1000,
+			'no_found_rows'  => true,
+		)
 	);
 	if ( $req['q'] ) {
 		$args['s'] = sanitize_text_field( $req['q'] );
@@ -154,23 +160,28 @@ function pio_api_puntos( WP_REST_Request $req ): WP_REST_Response {
 }
 
 function pio_api_punto( WP_REST_Request $req ) {
-	$p = get_post( (int) $req['id'] );
+	$p = get_post( pio_traducir_id( (int) $req['id'] ) );
 	if ( ! $p || ! pio_es_punto( $p ) || 'publish' !== $p->post_status ) {
 		return new WP_Error( 'pio_no_encontrado', 'Punto no encontrado', array( 'status' => 404 ) );
 	}
+	// Horario del grupo «Horarios PDI» de Toolset (D21)
+	$horario = pio_horario_punto( $p->ID );
+	$audio   = pio_audio_punto( $p->ID );
 
 	return rest_ensure_response(
 		pio_resumen_punto( $p ) + array(
 			'descripcion' => apply_filters( 'the_content', $p->post_content ),
 			'galeria'     => pio_galeria_punto( $p->ID ),
 			'direccion'   => pio_campo_punto( $p->ID, 'direccion' ),
-			'horario'     => pio_campo_punto( $p->ID, 'horario' ),
-			'precio'      => pio_campo_punto( $p->ID, 'precio' ),
+			'horario'     => $horario['texto'] ?? null,
+			'horarios'    => $horario,
+			'precio'      => pio_campo_punto( $p->ID, 'precio' ) ?? pio_precio_de_horario( $horario ),
 			'telefono'    => pio_campo_punto( $p->ID, 'telefono' ),
 			'web'         => pio_campo_punto( $p->ID, 'web' ),
 			'reserva_url' => pio_campo_punto( $p->ID, 'reserva_url' ),
 			'video_url'   => pio_campo_punto( $p->ID, 'video_url' ),
-			'audio_url'   => pio_campo_punto( $p->ID, 'audio_url' ),
+			'audio_url'   => $audio['url'] ?? null,
+			'audio'       => $audio,
 			'enlace'      => get_permalink( $p ),
 		)
 	);
@@ -182,7 +193,7 @@ function pio_api_categorias(): WP_REST_Response {
 			'taxonomy'   => pio_taxonomia_categoria(),
 			'hide_empty' => false,
 			// Con las categorías del blog, solo las que usan los puntos.
-			'object_ids' => pio_usa_tipo_externo() ? get_posts( array( 'post_type' => pio_tipo_punto(), 'post_status' => 'publish', 'posts_per_page' => 2000, 'fields' => 'ids' ) ) : null,
+			'object_ids' => pio_usa_tipo_externo() ? ( get_posts( array( 'post_type' => pio_tipos_puntos() ?: array( pio_tipo_punto() ), 'post_status' => 'publish', 'posts_per_page' => 3000, 'fields' => 'ids' ) ) ?: array( 0 ) ) : null,
 		)
 	);
 	if ( is_wp_error( $terminos ) ) {
@@ -201,8 +212,9 @@ function pio_resumen_ruta( WP_Post $r, ?array $trazado = null ): array {
 	$trazado = $trazado ?? pio_trazado_ruta( $r->ID, false );
 	return array(
 		'id'          => $r->ID,
-		'nombre'      => get_the_title( $r ),
-		'descripcion' => get_the_excerpt( $r ),
+		// Sin entidades HTML (&#8211;, &amp;…): WordPress las mete en los títulos (D23)
+		'nombre'      => html_entity_decode( get_the_title( $r ), ENT_QUOTES, 'UTF-8' ),
+		'descripcion' => html_entity_decode( wp_strip_all_tags( get_the_excerpt( $r ) ), ENT_QUOTES, 'UTF-8' ),
 		'color'       => get_post_meta( $r->ID, 'color', true ) ?: null,
 		'icono'       => get_post_meta( $r->ID, 'icono', true ) ?: null,
 		'num_paradas' => count( $paradas ),
@@ -213,19 +225,19 @@ function pio_resumen_ruta( WP_Post $r, ?array $trazado = null ): array {
 }
 
 function pio_api_rutas(): WP_REST_Response {
-	$rutas = get_posts( array( 'post_type' => 'pio_ruta', 'post_status' => 'publish', 'posts_per_page' => 100 ) );
+	$rutas = get_posts( pio_args_idioma( array( 'post_type' => 'pio_ruta', 'post_status' => 'publish', 'posts_per_page' => 100 ) ) );
 	return rest_ensure_response( array_map( fn( $r ) => pio_resumen_ruta( $r ), $rutas ) );
 }
 
 function pio_api_ruta( WP_REST_Request $req ) {
-	$r = get_post( (int) $req['id'] );
+	$r = get_post( pio_traducir_id( (int) $req['id'] ) );
 	if ( ! $r || 'pio_ruta' !== $r->post_type || 'publish' !== $r->post_status ) {
 		return new WP_Error( 'pio_no_encontrado', 'Ruta no encontrada', array( 'status' => 404 ) );
 	}
 	$ids     = array_map( 'intval', (array) get_post_meta( $r->ID, 'paradas', true ) );
 	$paradas = array();
 	foreach ( $ids as $id ) {
-		$p = get_post( $id );
+		$p = get_post( pio_traducir_id( $id ) );
 		if ( $p && 'publish' === $p->post_status && pio_es_punto( $p ) ) {
 			$paradas[] = pio_resumen_punto( $p );
 		}
@@ -246,7 +258,7 @@ function pio_api_ruta( WP_REST_Request $req ) {
 function pio_api_qr( WP_REST_Request $req ) {
 	$puntos = get_posts(
 		array(
-			'post_type'      => pio_tipo_punto(),
+			'post_type'      => pio_tipos_puntos() ?: array( pio_tipo_punto() ),
 			'post_status'    => 'publish',
 			'posts_per_page' => 1,
 			'meta_key'       => 'qr_codigo',

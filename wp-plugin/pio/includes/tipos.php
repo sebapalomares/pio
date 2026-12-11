@@ -138,7 +138,7 @@ add_action( 'init', 'pio_registrar_tipos' );
 
 /** Cada punto recibe un código QR aleatorio e irrepetible al guardarse por primera vez. */
 function pio_asignar_qr( int $post_id, WP_Post $post ): void {
-	if ( pio_tipo_punto() !== $post->post_type || wp_is_post_revision( $post_id ) ) {
+	if ( ! pio_es_punto( $post ) || wp_is_post_revision( $post_id ) ) {
 		return;
 	}
 	pio_asignar_qr_si_falta( $post_id );
