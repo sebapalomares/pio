@@ -9,7 +9,9 @@ import { t } from '../../i18n';
 import { useSensores } from '../../lib/contexto';
 import { useAlmacen } from '../../lib/almacen';
 import { CENTRO_CAZORLA, distancia, formatearDistancia } from '../../lib/geo';
-import { buscarPunto, buscarRuta, useDatos } from '../../lib/datos';
+import { buscarPunto, buscarRuta, useDatos, useSendero } from '../../lib/datos';
+import { resumenSendero } from '../senderos/Sendero';
+import type { Ruta } from '../../lib/tipos';
 import { estiloMapa, FUENTE_NUMEROS, type Estilo } from '../../lib/estiloMapa';
 import { formatearDuracion, useTrazado } from '../../lib/trazado';
 import { diaDeRuta, esRutaViaje, useRutasViaje } from '../../lib/viaje';
@@ -56,7 +58,29 @@ export default function Mapa() {
 
   // Ruta seleccionada: va en la dirección (/mapa?ruta=ID) para poder enlazarla desde la pantalla de la ruta
   const idRuta = params.get('ruta');
-  const ruta = idRuta ? buscarRuta(rutas, idRuta) ?? buscarRuta(rutasViaje, idRuta) ?? null : null;
+  // Senderos (D10): /mapa?ruta=sendero-ID, con el trazado del GPX y sus paradas
+  const idSendero = idRuta?.startsWith('sendero-') ? idRuta.slice('sendero-'.length) : null;
+  const { sendero } = useSendero(idSendero);
+  const rutaSendero = useMemo<Ruta | null>(
+    () =>
+      sendero && idRuta
+        ? {
+            id: idRuta,
+            nombre: sendero.nombre,
+            descripcion: sendero.descripcion,
+            color: '#1F5C4A',
+            icono: 'montana',
+            paradas: sendero.paradas,
+            nombres: sendero.nombres,
+            trazado: sendero.trazado,
+            distancia: sendero.distancia,
+            duracion: sendero.duracion,
+          }
+        : null,
+    [sendero, idRuta],
+  );
+  const ruta = idRuta ? buscarRuta(rutas, idRuta) ?? buscarRuta(rutasViaje, idRuta) ?? rutaSendero : null;
+  const esSendero = Boolean(idSendero && ruta);
   const elegirRuta = (id: string | null) => {
     const p = new URLSearchParams(params);
     if (id) p.set('ruta', id);
@@ -87,6 +111,10 @@ export default function Mapa() {
     const q = texto.trim().toLowerCase();
     return q ? rutas.filter((r) => r.nombre.toLowerCase().includes(q)) : [];
   }, [rutas, texto]);
+  const senderosBuscados = useMemo(() => {
+    const q = texto.trim().toLowerCase();
+    return q ? (datos?.senderos ?? []).filter((x) => x.nombre.toLowerCase().includes(q)).slice(0, 10) : [];
+  }, [datos, texto]);
 
   // Crear el mapa una vez
   useEffect(() => {
@@ -199,8 +227,14 @@ export default function Mapa() {
   }, [trazado]);
   const encuadrado = useRef<string | null>(null);
   useEffect(() => {
+    // Sendero sin trazado GPX: al menos, a su punto de inicio
+    if (esSendero && !trazado && sendero?.lat != null && sendero.lng != null && encuadrado.current !== `ini-${sendero.id}`) {
+      encuadrado.current = `ini-${sendero.id}`;
+      mapa.current?.easeTo({ center: [sendero.lng, sendero.lat], zoom: 14 });
+      return;
+    }
     if (!ruta || !trazado) {
-      encuadrado.current = null;
+      if (!esSendero) encuadrado.current = null;
       return;
     }
     // Una vez por ruta, y otra cuando llega el camino a pie (cambia un poco el encuadre)
@@ -208,7 +242,7 @@ export default function Mapa() {
     if (encuadrado.current === clave) return;
     encuadrado.current = clave;
     requestAnimationFrame(encuadrar);
-  }, [ruta, trazado, encuadrar]);
+  }, [ruta, trazado, encuadrar, esSendero, sendero]);
 
   // Pines de los lugares: azul con punto amarillo (manual) si la ubicación está verificada;
   // blanco con borde azul si es aproximada (D18). Con una ruta elegida solo se ven sus paradas.
@@ -329,7 +363,25 @@ export default function Mapa() {
         </button>
       </div>
 
-      {ruta && progreso ? (
+      {esSendero && sendero ? (
+        <section className="hoja-inferior hoja-ruta" aria-label={sendero.nombre}>
+          <span className="asa" aria-hidden="true" />
+          <span className="etiqueta-verde">{resumenSendero(sendero) || t('mochila.tipo.sendero')}</span>
+          <h2 className="titulo-3">{sendero.nombre}</h2>
+          {!sendero.trazado && <p className="nota">{t('sendero.sinTrazado')}</p>}
+          <div className="fila-botones">
+            <Link to={`/sendero/${sendero.id}`} className="boton-secundario">
+              {t('sendero.verSendero')}
+            </Link>
+            {sendero.lat !== null && sendero.lng !== null && (
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${sendero.lat},${sendero.lng}`} className="boton-principal ancho" target="_blank" rel="noopener">
+                <Icono nombre="flecha" tamano={18} />
+                {t('sendero.llegar')}
+              </a>
+            )}
+          </div>
+        </section>
+      ) : ruta && progreso ? (
         <section className="hoja-inferior hoja-ruta" aria-label={ruta.nombre}>
           <span className="asa" aria-hidden="true" />
           <span className="etiqueta-azul">
@@ -419,8 +471,20 @@ export default function Mapa() {
                   <Icono nombre="derecha" tamano={20} />
                 </button>
               ))}
+              {senderosBuscados.map((x) => (
+                <button key={`s${x.id}`} type="button" className="fila-lista" onClick={() => elegirRuta(`sendero-${x.id}`)}>
+                  <span className="foto-hueco icono-ruta-lista icono-sendero" aria-hidden="true">
+                    <Icono nombre="montana" tamano={22} />
+                  </span>
+                  <span className="fila-lista-texto">
+                    <strong>{x.nombre}</strong>
+                    <span className="texto-verde">{resumenSendero(x) || t('mochila.tipo.sendero')}</span>
+                  </span>
+                  <Icono nombre="derecha" tamano={20} />
+                </button>
+              ))}
               {/* Si la API falla sin nada guardado, el aviso con «Reintentar» sale encima de la barra */}
-              {visibles.length === 0 && rutasBuscadas.length === 0 && !(!datos && error) && (
+              {visibles.length === 0 && rutasBuscadas.length === 0 && senderosBuscados.length === 0 && !(!datos && error) && (
                 <p className="texto-suave">{!datos && cargando ? t('comun.cargando') : t('mapa.sinResultados')}</p>
               )}
               {visibles.slice(0, 20).map((p) => (

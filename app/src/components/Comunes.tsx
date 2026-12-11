@@ -10,6 +10,7 @@ export function BarraNavegacion() {
     { a: '/mapa', icono: 'mapa', texto: t('nav.mapa') },
     { a: '/escanear', icono: 'qr', texto: t('nav.escanear') },
     { a: '/pasaporte', icono: 'pasaporte', texto: t('nav.pasaporte') },
+    { a: '/mochila', icono: 'mochila', texto: t('nav.mochila') },
   ];
   return (
     <nav className="barra-nav" aria-label={t('nav.principal')}>

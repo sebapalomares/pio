@@ -1,4 +1,5 @@
 import { es, type Clave } from './es';
+export type { Clave };
 
 // De momento solo español; el idioma se elegirá aquí cuando haya más (D11).
 const textos: Record<Clave, string> = es;

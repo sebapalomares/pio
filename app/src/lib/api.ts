@@ -1,5 +1,5 @@
 import { idioma, t } from '../i18n';
-import type { Categoria, Datos, FichaPunto, LugarViaje, Punto, PuntoQr, Ruta } from './tipos';
+import type { Audio, Categoria, Datos, DetalleSendero, FichaPunto, Franja, Horario, LugarViaje, Punto, PuntoQr, Ruta, Sendero, Temporada } from './tipos';
 
 /**
  * Cliente de la API del plugin `pio` (D2, D19): https://turismocazorla.info/wp-json/pio/v1
@@ -57,7 +57,60 @@ interface FichaApi extends ResumenApi {
   reserva_url?: string | null;
   video_url?: string | null;
   audio_url?: string | null;
+  audio?: AudioApi | null;
+  horarios?: HorarioApi | null;
   enlace?: string | null;
+}
+interface AudioApi {
+  url: string;
+  bytes: number | null;
+  duracion: number | null;
+}
+interface HorarioApi {
+  texto?: string;
+  temporadas?: { nombre?: string | null; desde?: string | null; hasta?: string | null; dias?: unknown[]; textos?: unknown[] }[];
+  precios?: { concepto?: string; precio?: string }[];
+  notas?: string[];
+  actualizado?: string | null;
+  otros?: { etiqueta?: string; valor?: string }[];
+}
+interface SenderoApi {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  foto?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  distancia?: number | null;
+  duracion?: number | null;
+  desnivel_subida?: number | null;
+  desnivel_bajada?: number | null;
+  dificultad?: string | null;
+  tipo_recorrido?: string | null;
+  senalizacion?: string | null;
+  tiene_trazado?: boolean;
+  enlace?: string | null;
+  altitud_max?: number | null;
+  altitud_min?: number | null;
+  trazado?: unknown;
+  perfil?: unknown;
+  bbox?: unknown;
+  gpx_url?: string | null;
+  waypoints?: { nombre?: string; descripcion?: string; lat?: number; lng?: number }[];
+  paradas?: ResumenApi[];
+  audio?: AudioApi | null;
+  descripcion_html?: string;
+}
+/** Lo que hay que descargar para la mochila (D12): /paquete/{ruta|sendero}/{id}. */
+export interface Paquete {
+  tipo: 'ruta' | 'sendero';
+  id: string;
+  nombre: string;
+  version: string;
+  puntos: string[];
+  bbox: [number, number, number, number] | null;
+  recursos: { url: string; tipo: 'foto' | 'audio'; bytes: number | null }[];
+  bytes: number;
 }
 interface RutaApi {
   id: number;
@@ -135,6 +188,34 @@ export function aPunto(r: ResumenApi): Punto | null {
   return p.lat !== null && p.lng !== null ? { ...p, lat: p.lat, lng: p.lng } : null;
 }
 
+const HORA = /^\d{1,2}:\d{2}$/;
+
+function aFranjas(v: unknown): Franja[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.filter((f): f is [string, string] => Array.isArray(f) && HORA.test(String(f[0])) && HORA.test(String(f[1]))).map(([a, b]) => [a, b]);
+}
+
+export function aHorario(h: HorarioApi | null | undefined): Horario | null {
+  if (!h || typeof h !== 'object') return null;
+  const temporadas: Temporada[] = (h.temporadas ?? []).map((t) => ({
+    nombre: textoONulo(t.nombre),
+    desde: textoONulo(t.desde),
+    hasta: textoONulo(t.hasta),
+    dias: Array.from({ length: 7 }, (_, i) => aFranjas(t.dias?.[i])),
+    textos: Array.from({ length: 7 }, (_, i) => textoONulo(t.textos?.[i])),
+  }));
+  const precios = (h.precios ?? []).filter((p) => p.precio).map((p) => ({ concepto: textoPlano(p.concepto), precio: textoPlano(p.precio) }));
+  const notas = (h.notas ?? []).map(textoPlano).filter(Boolean);
+  const otros = (h.otros ?? []).filter((o) => o.valor).map((o) => ({ etiqueta: textoPlano(o.etiqueta), valor: textoPlano(o.valor) }));
+  if (!temporadas.length && !precios.length && !notas.length && !otros.length) return null;
+  return { texto: textoPlano(h.texto), temporadas, precios, notas, actualizado: textoONulo(h.actualizado), otros };
+}
+
+function aAudio(a: AudioApi | null | undefined, url?: string | null): Audio | null {
+  const u = urlONula(a?.url) ?? urlONula(url);
+  return u ? { url: u, bytes: numero(a?.bytes), duracion: numero(a?.duracion) } : null;
+}
+
 export function aFicha(r: FichaApi): FichaPunto {
   const descripcion = sanearHtml(r.descripcion);
   return {
@@ -144,13 +225,59 @@ export function aFicha(r: FichaApi): FichaPunto {
     galeria: (r.galeria ?? []).map(urlONula).filter((u): u is string => u !== null),
     direccion: textoONulo(r.direccion),
     horario: textoONulo(r.horario),
+    horarios: aHorario(r.horarios),
     precio: textoONulo(r.precio),
     telefono: textoONulo(r.telefono),
     web: urlONula(r.web),
     reserva_url: urlONula(r.reserva_url),
     video_url: urlONula(r.video_url),
-    audio_url: urlONula(r.audio_url),
+    audio_url: urlONula(r.audio?.url) ?? urlONula(r.audio_url),
+    audio: aAudio(r.audio, r.audio_url),
     enlace: urlONula(r.enlace),
+  };
+}
+
+function aSendero(s: SenderoApi): Sendero {
+  return {
+    id: String(s.id),
+    nombre: textoPlano(s.nombre),
+    descripcion: textoPlano(s.descripcion),
+    foto: urlONula(s.foto),
+    lat: numero(s.lat),
+    lng: numero(s.lng),
+    distancia: numero(s.distancia),
+    duracion: numero(s.duracion),
+    subida: numero(s.desnivel_subida),
+    bajada: numero(s.desnivel_bajada),
+    dificultad: textoONulo(s.dificultad),
+    tipoRecorrido: textoONulo(s.tipo_recorrido),
+    senalizacion: textoONulo(s.senalizacion),
+    tieneTrazado: s.tiene_trazado === true,
+    enlace: urlONula(s.enlace),
+  };
+}
+
+export function aDetalleSendero(s: SenderoApi): DetalleSendero {
+  const paradas = s.paradas ?? [];
+  const bbox = Array.isArray(s.bbox) && s.bbox.length === 4 && s.bbox.every((n) => numero(n) !== null) ? (s.bbox as [number, number, number, number]) : null;
+  const perfil = Array.isArray(s.perfil)
+    ? s.perfil.filter((p): p is [number, number] => Array.isArray(p) && numero(p[0]) !== null && numero(p[1]) !== null)
+    : [];
+  return {
+    ...aSendero(s),
+    altitudMax: numero(s.altitud_max),
+    altitudMin: numero(s.altitud_min),
+    trazado: aTrazado(s.trazado),
+    perfil,
+    bbox,
+    gpx: urlONula(s.gpx_url),
+    waypoints: (s.waypoints ?? [])
+      .filter((w) => numero(w.lat) !== null && numero(w.lng) !== null)
+      .map((w) => ({ nombre: textoPlano(w.nombre), descripcion: textoPlano(w.descripcion), lat: w.lat as number, lng: w.lng as number })),
+    paradas: paradas.map((p) => String(p.id)),
+    nombres: Object.fromEntries(paradas.map((p) => [String(p.id), textoPlano(p.nombre)])),
+    audio: aAudio(s.audio),
+    html: sanearHtml(s.descripcion_html),
   };
 }
 
@@ -179,12 +306,17 @@ function aRuta(r: RutaApi): Ruta {
 
 // ---------- Llamadas ----------
 
-/** Puntos, categorías y rutas (con sus paradas) de una vez. */
+/** Puntos, categorías, rutas (con sus paradas) y senderos de una vez. */
 export async function cargarDatos(): Promise<Datos> {
-  const [puntos, categorias, rutas] = await Promise.all([
+  const [puntos, categorias, rutas, senderos] = await Promise.all([
     pedir<ResumenApi[]>('/puntos'),
     pedir<CategoriaApi[]>('/categorias'),
     pedir<RutaApi[]>('/rutas'),
+    // /senderos llega con el plugin 0.6.0: con uno anterior (404), sin senderos
+    pedir<SenderoApi[]>('/senderos').catch((e) => {
+      if (e instanceof ErrorApi && e.estado === 404) return [] as SenderoApi[];
+      throw e;
+    }),
   ]);
   // /rutas solo da el número de paradas: el detalle de cada una trae las paradas en orden
   const detalles = await Promise.all(rutas.map((r) => pedir<RutaApi>(`/rutas/${r.id}`)));
@@ -192,6 +324,31 @@ export async function cargarDatos(): Promise<Datos> {
     puntos: puntos.map(aPunto).filter((p): p is Punto => p !== null),
     categorias: categorias.map((c) => aCategoria(c)),
     rutas: detalles.map(aRuta),
+    senderos: senderos.map(aSendero),
+  };
+}
+
+export async function cargarSendero(id: string): Promise<DetalleSendero> {
+  return aDetalleSendero(await pedir<SenderoApi>(`/senderos/${encodeURIComponent(id)}`));
+}
+
+/** Lista de recursos de una ruta o un sendero para la mochila (D12). */
+export async function cargarPaquete(tipo: 'ruta' | 'sendero', id: string): Promise<Paquete> {
+  const r = await pedir<{ id: number; nombre: string; version: string; puntos: number[]; bbox: unknown; recursos: { url: string; tipo: string; bytes: number | null }[]; bytes: number }>(
+    `/paquete/${tipo}/${encodeURIComponent(id)}`,
+  );
+  const bbox = Array.isArray(r.bbox) && r.bbox.length === 4 ? (r.bbox as [number, number, number, number]) : null;
+  return {
+    tipo,
+    id: String(r.id),
+    nombre: textoPlano(r.nombre),
+    version: String(r.version),
+    puntos: (r.puntos ?? []).map(String),
+    bbox,
+    recursos: (r.recursos ?? [])
+      .filter((x) => urlONula(x.url))
+      .map((x) => ({ url: x.url, tipo: x.tipo === 'audio' ? 'audio' : 'foto', bytes: numero(x.bytes) })),
+    bytes: numero(r.bytes) ?? 0,
   };
 }
 
