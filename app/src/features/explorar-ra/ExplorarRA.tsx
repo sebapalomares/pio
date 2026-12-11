@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n';
 import { useSensores } from '../../lib/contexto';
 import { useCamara } from '../../lib/sensores';
 import { formatearDistancia } from '../../lib/geo';
-import { CAMPO_VISION, alturaHorizonte, usePuntosEnVista } from '../../lib/ra';
+import { elegirCentrado, usePuntosEnVista } from '../../lib/ra';
+import { textoRadio, useCalibracion, useCampoVision } from '../../lib/calibracion';
+import { AjustesRA } from '../../components/AjustesRA';
+import { anguloElevacion, useElevaciones } from '../../lib/elevacion';
+import { CapaRA, type ItemRA } from '../../components/CapaRA';
 import { BarraNavegacion, FotoHueco, LogoPastilla, SelectorModo } from '../../components/Comunes';
 import { Icono } from '../../components/Icono';
 import { Radar } from '../../components/Radar';
@@ -13,72 +17,79 @@ import { Radar } from '../../components/Radar';
 export default function ExplorarRA() {
   const s = useSensores();
   const { video, error: errorCamara } = useCamara(true);
-  const puntos = usePuntosEnVista(s.puntos, s.posicion, s.orientacion);
+  const todos = usePuntosEnVista(s.puntos, s.posicion, s.orientacion);
+  const { radio, nombresHasta } = useCalibracion();
+  // Radio de acción (ajuste del usuario): más lejos no sale en la cámara ni en el radar
+  const puntos = useMemo(() => (radio === null ? todos : todos.filter((p) => p.d <= radio)), [todos, radio]);
   const [elegido, setElegido] = useState<string | null>(null);
+  const [verAjustes, setVerAjustes] = useState(false);
 
-  const enVista = puntos.filter((p) => Math.abs(p.rel) <= CAMPO_VISION / 2 + 5);
-  const seleccionado = puntos.find((p) => p.id === elegido) ?? enVista[0] ?? null;
-  const horizonte = alturaHorizonte(s.inclinacion);
+  const { campo } = useCampoVision(video);
+  const versionAlturas = useElevaciones(s.puntos, s.posicion);
 
-  // Colocación sin solapes: el más cercano, en la fila más baja (junto al horizonte);
-  // si choca con otra etiqueta, sube una fila. Como mucho 4 filas: el resto queda en el radar.
-  const ancho = window.innerWidth;
-  const filas: { x: number; w: number }[][] = [[], [], [], []];
-  const etiquetas = enVista
-    .map((p) => {
-      const x = ((50 + (p.rel / (CAMPO_VISION / 2)) * 50) / 100) * ancho;
-      const w = Math.min(260, 64 + p.nombre.length * 7.5);
-      const fila = filas.findIndex((f) => f.every((o) => Math.abs(o.x - x) > (o.w + w) / 2 + 8));
-      if (fila === -1) return null;
-      filas[fila].push({ x, w });
-      return { ...p, x, fila };
-    })
-    .filter((p) => p !== null)
-    .reverse(); // los lejanos se pintan primero, los cercanos encima
+  const enVista = puntos.filter((p) => Math.abs(p.rel) <= campo / 2 + 5);
+  // La tarjeta muestra el lugar tocado o, si no, el que tienes centrado (con histéresis, para
+  // que no cambie a cada temblor). El tocado deja de mandar cuando sale de la imagen.
+  const centradoAntes = useRef<string | null>(null);
+  const idCentrado = elegirCentrado(enVista, centradoAntes.current, campo);
+  centradoAntes.current = idCentrado;
+  const seleccionado = enVista.find((p) => p.id === elegido) ?? enVista.find((p) => p.id === idCentrado) ?? null;
+
+  // Cada lugar con su ángulo sobre el horizonte (relieve del terreno), para la mira de RA.
+  const items: ItemRA[] = useMemo(
+    () =>
+      puntos.map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        // Ubicación sin verificar (D22): sale, pero marcada como aproximada
+        subtitulo: `${p.verificado ? formatearDistancia(p.d) : t('ra.aprox', { distancia: formatearDistancia(p.d) })} · ${p.categoria.nombre}`,
+        aproximado: !p.verificado,
+        d: p.d,
+        rel: p.rel,
+        elev: s.posicion ? anguloElevacion(s.posicion, p, p.d) : null,
+      })),
+    // versionAlturas: recalcular cuando llegan las altitudes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [puntos, s.posicion, versionAlturas],
+  );
 
   return (
     <main className="pantalla pantalla-camara" data-tema="oscuro">
       <video ref={video} className="camara-video" playsInline muted autoPlay />
 
-      <div className="ra-capa">
-        {etiquetas.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={seleccionado?.id === p.id ? 'etiqueta-ra elegida' : 'etiqueta-ra'}
-            style={{
-              left: p.x,
-              top: `max(160px, calc(${horizonte}% - ${72 + p.fila * 60}px))`,
-            }}
-            onClick={() => setElegido(p.id)}
-          >
-            <img src="/brand/pio-pin-azul.svg" alt="" />
-            <span className="etiqueta-texto">
-              <strong>{p.nombre}</strong>
-              <span>
-                {formatearDistancia(p.d)} · {p.categoria.nombre}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
+      <CapaRA
+        items={items}
+        campo={campo}
+        inclinacion={s.inclinacion}
+        elegido={seleccionado?.id ?? null}
+        onElegir={setElegido}
+        margenArriba={130}
+        margenAbajo={330}
+        nombresHasta={nombresHasta}
+      />
 
       <header className="cabecera-flotante">
         <LogoPastilla oscuro />
         <SelectorModo actual="camara" />
       </header>
 
-      <div className="aviso-flotante">
+      <div className="aviso-flotante" data-ra-obstaculo>
         <Icono nombre="brujula" tamano={16} />
         {s.posicion && s.posicion.precision > 30
           ? t('ra.gpsImpreciso', { m: Math.round(s.posicion.precision) })
           : s.modoAlrededor
             ? t('ra.demoAlrededor')
-            : t('ra.cercanos', { n: puntos.length })}
+            : radio === null
+              ? t('ra.cercanos', { n: puntos.length })
+              : t('ra.enRadio', { n: puntos.length, radio: textoRadio(radio) })}
       </div>
 
-      <div className="radar-sitio">
-        <Radar puntos={puntos} orientacion={s.orientacion} campo={CAMPO_VISION} />
+      <div className="radar-sitio" data-ra-obstaculo>
+        <Radar puntos={puntos} orientacion={s.orientacion} campo={campo} />
+        <button type="button" className="boton-calibrar" aria-expanded={verAjustes} onClick={() => setVerAjustes((v) => !v)}>
+          <Icono nombre="filtro" tamano={18} />
+          {t('ajustes.boton')}
+        </button>
       </div>
 
       {!s.brujulaActiva && (
@@ -90,6 +101,11 @@ export default function ExplorarRA() {
         </div>
       )}
 
+      {verAjustes ? (
+        <div className="hoja-flotante">
+          <AjustesRA onCerrar={() => setVerAjustes(false)} />
+        </div>
+      ) : (
       <div className="hoja-flotante">
         {(errorCamara || s.errorGps || s.avisoBrujula || !s.posicion) && (
           <p className="texto-aviso">
@@ -105,13 +121,13 @@ export default function ExplorarRA() {
         {seleccionado ? (
           <>
             <div className="fila-lugar">
-              <FotoHueco slug={seleccionado.categoria.slug} tamano={64} />
+              <FotoHueco slug={seleccionado.categoria.slug} tamano={64} foto={seleccionado.foto} />
               <div className="fila-lugar-texto">
                 <span className="etiqueta-azul">
                   {seleccionado.categoria.nombre} · {formatearDistancia(seleccionado.d)}
                 </span>
                 <h2 className="titulo-3">{seleccionado.nombre}</h2>
-                {seleccionado.horario && <span className="texto-suave">{seleccionado.horario}</span>}
+                {!seleccionado.verificado && <span className="texto-suave">{t('ra.aproxTexto')}</span>}
               </div>
             </div>
             <div className="fila-botones">
@@ -128,6 +144,7 @@ export default function ExplorarRA() {
           s.posicion && <p className="texto-suave">{t('ra.toca')}</p>
         )}
       </div>
+      )}
 
       <BarraNavegacion />
     </main>
