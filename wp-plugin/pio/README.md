@@ -13,11 +13,36 @@ Modelo de datos y endpoints: `03-modelo-datos-api.md` (docs del proyecto).
 
 ## Instalar (primero en una copia de pruebas)
 
-1. Escritorio → Plugins → Añadir nuevo → Subir plugin → `pio-plugin-0.3.0.zip` → Activar.
+1. Escritorio → Plugins → Añadir nuevo → Subir plugin → `pio-plugin-0.6.0.zip` → Activar. Guía completa de la 0.6: `docs/instalar-0.6.md`.
 2. Si ya estaba una versión anterior, basta con subir el zip y aceptar «Reemplazar la versión actual»: los permisos nuevos se aplican solos al entrar en el escritorio.
 3. Solo en una web sin puntos propios: Puntos de interés → **Importar demostración** → Importar (crea como **borradores** los 7 puntos y las 2 rutas de `app/src/data/demo.ts`; los 4 monumentos entran ya verificados). En la web real no hace falta: basta con añadir un punto a mano.
 
 Necesita PHP 8.0 o superior.
+
+## Ajustes → Pío (0.6.0)
+
+- **Tipos de contenido (D20):** cada tipo público de la web puede salir como **Punto** (mapa, lista, RA), como **Sendero**
+  (trazado GPX, distancia, desnivel) o no salir. Por defecto: `puntos-de-interes` = Punto y `senderos` = Sendero.
+  Solo el tipo principal de puntos se verifica en el mapa; los demás salen como «ubicación aproximada».
+- **Campos de senderos:** de qué campo de Toolset sale cada dato. «Automático» los reconoce por el nombre.
+- **Campos de Toolset que lee Pío:** el grupo «Horarios PDI», los campos de los senderos y lo que da la API para un ID.
+
+## Horarios (D21)
+
+Del grupo de Toolset **«Horarios PDI»** (filtro `pio_nombre_grupo_horarios`), leyendo cada campo por su nombre: días
+(lunes…domingo, «lunes a viernes», «fin de semana»), desde/hasta, precios, notas, «actualizado» y el resto como «otros».
+Admite grupos repetibles (una fila por temporada) y campos con JSON `[{desde, hasta, dias}]`. La API devuelve `horario`
+(texto) y `horarios` (estructurado); se puede ajustar con el filtro `pio_horario_punto`.
+
+## Senderos, audioguías y mochila (D10, D12)
+
+- `GET /senderos` y `GET /senderos/{id}`: datos de los campos y, si faltan, del GPX; trazado simplificado, perfil, waypoints y paradas.
+- Caja **«Pío · audioguía y sendero»** en el editor: audioguía (MP3) en puntos y senderos; GPX y paradas en senderos. Se pueden subir `.gpx`.
+- `GET /paquete/{ruta|sendero}/{id}`: archivos (fotos, audios) con su tamaño y la zona del mapa, para la mochila de la app.
+
+## Idiomas (D11)
+
+Todas las rutas aceptan `?lang=`. Con WPML o Polylang se devuelve la traducción; la respuesta lleva `Content-Language`.
 
 ## Verificar en el mapa (D18)
 

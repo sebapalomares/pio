@@ -12,3 +12,5 @@
 - Datos: siempre por `src/lib/datos.tsx` (`useDatos`, `useFicha`, `useQr`) y `src/lib/api.ts` (siempre con `?lang=`). `src/data/demo.ts` es solo respaldo en desarrollo e importador del plugin: **nunca** se importa fuera de `import.meta.env.DEV`.
 - Textos de la interfaz: siempre en `app/src/i18n/es.ts` y con `t()` (D11).
 - Logotipo sobre mapa, cámara o foto: siempre en pastilla (`LogoPastilla`, D17).
+- Mochila sin conexión (D12): `src/lib/mochila.ts` (descarga a Cache Storage `pio-mochila-v1`) y `public/sw-mochila.js` (la sirve; se carga con `workbox.importScripts`). Fotos, audios y teselas no pasan por las reglas de Workbox.
+- Senderos: `/sendero/:id` y en el mapa como `/mapa?ruta=sendero-ID`. Plugin: `includes/senderos.php`; horarios en `includes/horarios.php`; Toolset se lee en `includes/toolset.php`.

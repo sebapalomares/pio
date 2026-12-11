@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { t } from '../../i18n';
 import { useSensores } from '../../lib/contexto';
 import { useAlmacen } from '../../lib/almacen';
+import { BotonMochila } from '../../components/BotonMochila';
 import { distancia, formatearDistancia } from '../../lib/geo';
 import { buscarPunto, buscarRuta, useDatos } from '../../lib/datos';
 import { Icono } from '../../components/Icono';
@@ -12,7 +13,7 @@ import { formatearDuracion } from '../../lib/trazado';
 export default function Ruta() {
   const { id = '' } = useParams();
   const s = useSensores();
-  const { sellos, mochila, alternarMochila } = useAlmacen();
+  const { sellos } = useAlmacen();
   const { datos, cargando } = useDatos();
   const ruta = buscarRuta(datos?.rutas ?? [], id);
   if (!ruta) {
@@ -131,15 +132,7 @@ export default function Ruta() {
       </div>
 
       <div className="barra-accion">
-        <button
-          type="button"
-          className="boton-cuadrado"
-          aria-label={t('ruta.mochila')}
-          aria-pressed={mochila.includes(ruta.id)}
-          onClick={() => alternarMochila(ruta.id)}
-        >
-          <Icono nombre={mochila.includes(ruta.id) ? 'check' : 'mochila'} tamano={22} />
-        </button>
+        <BotonMochila tipo="ruta" id={ruta.id} nombre={ruta.nombre} forma="cuadrado" />
         <Link to={`/mapa?ruta=${encodeURIComponent(ruta.id)}`} className="boton-secundario">
           {t('nav.mapa')}
         </Link>

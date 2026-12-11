@@ -259,6 +259,7 @@ function pio_pintar_ajustes(): void {
 						<input id="pio-url-app" class="regular-text" type="url" name="<?php echo esc_attr( PIO_OPCION_URL_APP ); ?>" value="<?php echo esc_attr( (string) get_option( PIO_OPCION_URL_APP, '' ) ); ?>" placeholder="https://pio.turismocazorla.info" />
 					</td>
 				</tr>
+				<?php do_action( 'pio_ajustes_filas' ); ?>
 			</table>
 			<?php submit_button(); ?>
 		</form>
@@ -279,6 +280,7 @@ function pio_pintar_ajustes(): void {
 				printf( '<p><a href="%1$s" target="_blank" rel="noopener">%1$s</a></p>', esc_url( $url ) );
 			}
 		}
+		do_action( 'pio_ajustes_despues' );
 		?>
 	</div>
 	<?php

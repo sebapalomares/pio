@@ -86,6 +86,7 @@ export function useTrazado(ruta: Ruta | null | undefined, paradas: Coordenadas[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [necesitaPedir, clave]);
 
+  if (deApi && ruta) return { coords: deApi, distancia: ruta.distancia, duracion: ruta.duracion, aPie: true };
   if (!ruta || paradas.length < 2) return null;
   if (deApi) return { coords: deApi, distancia: ruta.distancia, duracion: ruta.duracion, aPie: true };
   if (pedido?.clave === clave && pedido.valor) return { ...pedido.valor, aPie: true };

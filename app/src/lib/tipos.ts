@@ -24,6 +24,37 @@ export interface Punto extends Coordenadas {
   verificado: boolean;
 }
 
+/** Franja de apertura: ["10:00", "14:00"]. */
+export type Franja = [string, string];
+
+/** Una temporada del horario (D21). `dias[0]` es el lunes; null = sin dato; [] = cerrado. */
+export interface Temporada {
+  nombre: string | null;
+  desde: string | null;
+  hasta: string | null;
+  dias: (Franja[] | null)[];
+  /** Texto original de cada día, por si no se entiende la hora. */
+  textos: (string | null)[];
+}
+
+/** Horario del grupo «Horarios PDI» de turismocazorla.info (D21). */
+export interface Horario {
+  texto: string;
+  temporadas: Temporada[];
+  precios: { concepto: string; precio: string }[];
+  notas: string[];
+  actualizado: string | null;
+  otros: { etiqueta: string; valor: string }[];
+}
+
+/** Audioguía de un punto o sendero (D12). */
+export interface Audio {
+  url: string;
+  bytes: number | null;
+  /** Segundos. */
+  duracion: number | null;
+}
+
 /** Ficha completa (/puntos/{id}). Puede no tener coordenadas. */
 export interface FichaPunto extends Omit<Punto, 'lat' | 'lng'> {
   lat: number | null;
@@ -35,12 +66,15 @@ export interface FichaPunto extends Omit<Punto, 'lat' | 'lng'> {
   galeria: string[];
   direccion: string | null;
   horario: string | null;
+  /** Horario por días y temporadas, si la web lo tiene en «Horarios PDI». */
+  horarios: Horario | null;
   precio: string | null;
   telefono: string | null;
   web: string | null;
   reserva_url: string | null;
   video_url: string | null;
   audio_url: string | null;
+  audio: Audio | null;
   /** Ficha del punto en la web. */
   enlace: string | null;
 }
@@ -62,10 +96,52 @@ export interface Ruta {
   duracion: number | null;
 }
 
+/** Sendero del tipo `senderos` de la web (D10, D20), para listas. */
+export interface Sendero {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  foto: string | null;
+  /** Punto de inicio. */
+  lat: number | null;
+  lng: number | null;
+  /** Metros, segundos y metros de desnivel. */
+  distancia: number | null;
+  duracion: number | null;
+  subida: number | null;
+  bajada: number | null;
+  dificultad: string | null;
+  tipoRecorrido: string | null;
+  senalizacion: string | null;
+  tieneTrazado: boolean;
+  enlace: string | null;
+}
+
+/** Detalle de un sendero (/senderos/{id}). */
+export interface DetalleSendero extends Sendero {
+  altitudMax: number | null;
+  altitudMin: number | null;
+  /** [lng, lat] del GPX, simplificado. */
+  trazado: [number, number][] | null;
+  /** [metros desde el inicio, altitud]. */
+  perfil: [number, number][];
+  bbox: [number, number, number, number] | null;
+  gpx: string | null;
+  waypoints: { nombre: string; descripcion: string; lat: number; lng: number }[];
+  /** Ids de los puntos de Pío que son paradas del sendero. */
+  paradas: string[];
+  nombres: Record<string, string>;
+  audio: Audio | null;
+  /** HTML saneado. */
+  html: string;
+}
+
 export interface Datos {
   puntos: Punto[];
   categorias: Categoria[];
   rutas: Ruta[];
+  /** Vacío si el plugin aún no tiene /senderos (antes de la 0.6.0). */
+  senderos: Sendero[];
 }
 
 /** Lo que devuelve /qr/{codigo}, reducido a lo que usa la app. */

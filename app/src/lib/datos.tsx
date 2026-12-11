@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { idioma } from '../i18n';
-import { ErrorApi, cargarDatos, cargarFicha, cargarQr } from './api';
-import type { Datos, FichaPunto, Punto, PuntoQr, Ruta } from './tipos';
+import { ErrorApi, cargarDatos, cargarFicha, cargarQr, cargarSendero } from './api';
+import type { Datos, DetalleSendero, FichaPunto, Punto, PuntoQr, Ruta } from './tipos';
 import type { RespaldoDemo } from '../data/respaldo-demo';
 
 /**
@@ -37,6 +37,7 @@ interface ContextoDatos extends EstadoDatos {
 const CLAVE_DATOS = `pio:datos:v1:${idioma}`;
 const CLAVE_FICHAS = `pio:fichas:v1:${idioma}`;
 const CLAVE_QR = 'pio:qr:v1';
+const CLAVE_SENDEROS = `pio:senderos:v1:${idioma}`;
 const REFRESCO_MIN_MS = 30_000;
 const FORZAR_DEMO = import.meta.env.DEV && import.meta.env.VITE_PIO_DATOS === 'demo';
 
@@ -62,6 +63,16 @@ interface CacheDatos {
 }
 type CacheFichas = Record<string, { fecha: string; ficha: FichaPunto }>;
 type CacheQr = Record<string, PuntoQr>;
+type CacheSenderos = Record<string, { fecha: string; sendero: DetalleSendero }>;
+
+/** Guarda una ficha en el móvil (la mochila la usa para tener las paradas sin conexión). */
+export function guardarFicha(f: FichaPunto) {
+  escribir(CLAVE_FICHAS, { ...leer<CacheFichas>(CLAVE_FICHAS), [f.id]: { fecha: new Date().toISOString(), ficha: f } });
+}
+export function guardarSendero(s: DetalleSendero) {
+  escribir(CLAVE_SENDEROS, { ...leer<CacheSenderos>(CLAVE_SENDEROS), [s.id]: { fecha: new Date().toISOString(), sendero: s } });
+}
+export const senderoGuardado = (id: string): DetalleSendero | null => leer<CacheSenderos>(CLAVE_SENDEROS)?.[id]?.sendero ?? null;
 
 function estadoInicial(): EstadoDatos {
   const c = FORZAR_DEMO ? null : leer<CacheDatos>(CLAVE_DATOS);
@@ -131,6 +142,7 @@ export function useDatos() {
   return c;
 }
 
+export const buscarSendero = (datos: Datos | null, id: string) => (datos?.senderos ?? []).find((s) => s.id === id);
 export const buscarPunto = (puntos: Punto[], id: string) => puntos.find((p) => p.id === id);
 export const buscarRuta = (rutas: Ruta[], id: string) => rutas.find((r) => r.id === id);
 export const rutasDePunto = (rutas: Ruta[], id: string) => rutas.filter((r) => r.paradas.includes(id));
@@ -159,7 +171,7 @@ export function useFicha(id: string | null | undefined) {
         if (!vivo) return;
         setFicha(f);
         setEstado('listo');
-        escribir(CLAVE_FICHAS, { ...leer<CacheFichas>(CLAVE_FICHAS), [id]: { fecha: new Date().toISOString(), ficha: f } });
+        guardarFicha(f);
       })
       .catch((e) => {
         if (!vivo) return;
@@ -233,4 +245,43 @@ export function useQr(codigo: string | null) {
   }, [codigo, demo]);
 
   return { punto, estado };
+}
+
+/** Detalle de un sendero (trazado, perfil, paradas): el guardado al momento y el de la API en cuanto llega. */
+export function useSendero(id: string | null | undefined) {
+  const { fecha } = useDatos();
+  const [sendero, setSendero] = useState<DetalleSendero | null>(null);
+  const [estado, setEstado] = useState<EstadoPeticion>('cargando');
+
+  useEffect(() => {
+    if (!id) {
+      setSendero(null);
+      return;
+    }
+    let vivo = true;
+    const guardado = senderoGuardado(id);
+    setSendero(guardado);
+    setEstado(guardado ? 'listo' : 'cargando');
+    cargarSendero(id)
+      .then((s) => {
+        if (!vivo) return;
+        setSendero(s);
+        setEstado('listo');
+        guardarSendero(s);
+      })
+      .catch((e) => {
+        if (!vivo) return;
+        if (e instanceof ErrorApi && e.estado === 404) {
+          setSendero(null);
+          setEstado('no-encontrado');
+        } else if (!guardado) {
+          setEstado('sin-conexion');
+        }
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [id, fecha]);
+
+  return { sendero, estado };
 }

@@ -14,7 +14,7 @@ RewriteRule ^ index.html [L]
 
 # El service worker no debe quedarse en caché del navegador
 <IfModule mod_headers.c>
-  <Files "sw.js">
+  <FilesMatch "^(sw|sw-mochila)\.js$">
     Header set Cache-Control "no-cache"
-  </Files>
+  </FilesMatch>
 </IfModule>

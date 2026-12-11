@@ -1,12 +1,14 @@
 import { Link, useParams } from 'react-router-dom';
 import { t } from '../../i18n';
 import { useSensores } from '../../lib/contexto';
-import { useAlmacen } from '../../lib/almacen';
 import { useLectura } from '../../lib/voz';
 import { distancia, formatearDistancia } from '../../lib/geo';
 import { buscarPunto, rutasDePunto, useDatos, useFicha } from '../../lib/datos';
 import { BotonVolver } from '../../components/Comunes';
 import { Icono, iconoCategoria } from '../../components/Icono';
+import { HorarioFicha } from '../../components/HorarioFicha';
+import { BotonMochila } from '../../components/BotonMochila';
+import { useRef, useState } from 'react';
 
 const dominio = (url: string) => {
   try {
@@ -21,7 +23,8 @@ export default function Ficha() {
   const { id = '' } = useParams();
   const s = useSensores();
   const { datos, cargando } = useDatos();
-  const { mochila, alternarMochila } = useAlmacen();
+  const audio = useRef<HTMLAudioElement>(null);
+  const [sonando, setSonando] = useState(false);
   const voz = useLectura();
   const { ficha, estado } = useFicha(id);
   // Lo de la lista se ve al momento (y con la posición del modo prueba); la ficha completa, en cuanto llega
@@ -40,7 +43,6 @@ export default function Ficha() {
 
   const conCoords = p.lat !== null && p.lng !== null;
   const d = s.posicion && conCoords ? distancia(s.posicion, { lat: p.lat!, lng: p.lng! }) : null;
-  const enMochila = mochila.includes(p.id);
   const rutas = rutasDePunto(datos?.rutas ?? [], p.id);
   const fotos = ficha ? [...new Set([...(ficha.galeria ?? []), ...(ficha.foto ? [ficha.foto] : [])])] : p.foto ? [p.foto] : [];
   const texto = ficha?.texto ?? '';
@@ -100,10 +102,28 @@ export default function Ficha() {
               {t('comun.llevame')}
             </span>
           )}
-          <button type="button" className="accion" onClick={() => voz.alternar(`${p.nombre}. ${texto}`)} disabled={!voz.disponible || !texto}>
-            <Icono nombre={voz.hablando ? 'pausa' : 'auriculares'} />
-            {voz.hablando ? t('comun.parar') : t('comun.escuchar')}
-          </button>
+          {ficha?.audio ? (
+            // Audioguía grabada (D12); si no hay, se lee la ficha en voz alta
+            <button
+              type="button"
+              className="accion"
+              aria-label={sonando ? t('comun.parar') : t('audio.escuchar')}
+              onClick={() => {
+                const a = audio.current;
+                if (!a) return;
+                if (a.paused) void a.play().catch(() => {});
+                else a.pause();
+              }}
+            >
+              <Icono nombre={sonando ? 'pausa' : 'auriculares'} />
+              {sonando ? t('comun.parar') : t('comun.escuchar')}
+            </button>
+          ) : (
+            <button type="button" className="accion" onClick={() => voz.alternar(`${p.nombre}. ${texto}`)} disabled={!voz.disponible || !texto}>
+              <Icono nombre={voz.hablando ? 'pausa' : 'auriculares'} />
+              {voz.hablando ? t('comun.parar') : t('comun.escuchar')}
+            </button>
+          )}
           {conCoords ? (
             <Link to="/explorar" className="accion">
               <Icono nombre="camara" />
@@ -117,6 +137,26 @@ export default function Ficha() {
           )}
         </div>
 
+        {ficha?.audio && (
+          <div className="caja-audio">
+            <span className="etiqueta-suave">{t('audio.titulo')}</span>
+            <audio
+              ref={audio}
+              controls
+              preload="none"
+              src={ficha.audio.url}
+              onPlay={() => {
+                voz.parar();
+                setSonando(true);
+              }}
+              onPause={() => setSonando(false)}
+              onEnded={() => setSonando(false)}
+            />
+          </div>
+        )}
+
+        {ficha?.horarios && <HorarioFicha horario={ficha.horarios} />}
+
         {ficha?.descripcion ? (
           <div className="cuerpo ficha-texto" dangerouslySetInnerHTML={{ __html: ficha.descripcion }} />
         ) : (
@@ -124,14 +164,14 @@ export default function Ficha() {
         )}
 
         <div className="caja-datos">
-          {ficha?.horario && (
+          {ficha?.horario && !ficha.horarios && (
             <div className="fila-dato">
               <Icono nombre="reloj" tamano={20} />
               <span className="texto-suave">{t('ficha.horario')}</span>
               <strong>{ficha.horario}</strong>
             </div>
           )}
-          {ficha?.precio && (
+          {ficha?.precio && !ficha.horarios?.precios.length && (
             <div className="fila-dato">
               <Icono nombre="entrada" tamano={20} />
               <span className="texto-suave">{t('ficha.entrada')}</span>
@@ -165,13 +205,7 @@ export default function Ficha() {
               <strong className="texto-azul">{t('ficha.enLaWeb')}</strong>
             </a>
           )}
-          <button type="button" className="fila-dato enlace" onClick={() => alternarMochila(p.id)}>
-            <Icono nombre={enMochila ? 'check' : 'mochila'} tamano={20} />
-            <span>
-              <strong className="texto-azul">{enMochila ? t('ficha.enMochila') : t('ficha.mochila')}</strong>
-              <span className="nota">{t('ficha.mochilaNota')}</span>
-            </span>
-          </button>
+          <BotonMochila tipo="punto" id={p.id} nombre={p.nombre} />
         </div>
       </div>
 

@@ -49,7 +49,16 @@ function pio_claves_coords(): array {
 	return pio_usa_tipo_externo() ? array( pio_meta_ubicacion() ) : array( 'lat', 'lng' );
 }
 
+/**
+ * ¿Es un punto de Pío? Del tipo principal o de otro tipo activado como «punto» en Ajustes → Pío (D20).
+ */
 function pio_es_punto( $post ): bool {
+	$tipo = get_post_type( $post );
+	return $tipo && in_array( $tipo, pio_tipos_puntos(), true );
+}
+
+/** ¿Es del tipo principal de puntos (el que se verifica en el mapa)? */
+function pio_es_punto_principal( $post ): bool {
 	return pio_tipo_punto() === get_post_type( $post );
 }
 
@@ -103,6 +112,9 @@ function pio_coords_de_direccion( string $direccion ): ?array {
 
 /** Coordenadas actuales del punto, o null si no tiene (o no se pueden saber). */
 function pio_coords_punto( int $id ): ?array {
+	if ( ! pio_es_punto_principal( $id ) ) {
+		return pio_coords_generico( $id );
+	}
 	if ( pio_usa_tipo_externo() ) {
 		$valor = (string) get_post_meta( $id, pio_meta_ubicacion(), true );
 		return pio_leer_latlng_toolset( $valor ) ?? pio_coords_de_direccion( $valor );
@@ -113,6 +125,42 @@ function pio_coords_punto( int $id ): ?array {
 		return null;
 	}
 	return array( 'lat' => $lat, 'lng' => $lng );
+}
+
+/**
+ * Coordenadas de un contenido de otro tipo (activado como punto o sendero): el campo de Toolset Maps
+ * `ubicacion` si lo tiene; si no, metas `lat`/`lng`. Filtrable con `pio_coords_generico`.
+ */
+function pio_coords_generico( int $id ): ?array {
+	$c     = null;
+	$metas = (array) apply_filters( 'pio_metas_ubicacion', array( pio_meta_ubicacion() ), $id );
+	foreach ( $metas as $meta ) {
+		$valor = trim( (string) get_post_meta( $id, (string) $meta, true ) );
+		if ( '' !== $valor ) {
+			$c = pio_leer_latlng_toolset( $valor ) ?? pio_leer_par_coords( $valor ) ?? pio_coords_de_direccion( $valor );
+			if ( $c ) {
+				break;
+			}
+		}
+	}
+	if ( ! $c ) {
+		$lat = pio_redondear_coord( get_post_meta( $id, 'lat', true ) );
+		$lng = pio_redondear_coord( get_post_meta( $id, 'lng', true ) );
+		$c   = ( null !== $lat && null !== $lng ) ? array( 'lat' => $lat, 'lng' => $lng ) : null;
+	}
+	return apply_filters( 'pio_coords_generico', $c, $id );
+}
+
+/** «37.58139, -2.93432» → array lat/lng, o null. */
+function pio_leer_par_coords( string $valor ): ?array {
+	if ( preg_match( '/(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/', $valor, $m ) ) {
+		$lat = (float) $m[1];
+		$lng = (float) $m[2];
+		if ( abs( $lat ) <= 90 && abs( $lng ) <= 180 ) {
+			return array( 'lat' => round( $lat, PIO_DECIMALES_COORD ), 'lng' => round( $lng, PIO_DECIMALES_COORD ) );
+		}
+	}
+	return null;
 }
 
 /** ¿La ubicación guardada es una dirección en texto (aún sin coordenadas exactas)? */
@@ -146,7 +194,10 @@ function pio_valores_toolset( int $id, string $campo ): array {
  * los que no existen allí (precio, reserva, audio…) salen vacíos.
  */
 function pio_campo_punto( int $id, string $campo ) {
-	if ( ! pio_usa_tipo_externo() ) {
+	if ( 'audio_url' === $campo ) {
+		return pio_audio_punto( $id )['url'] ?? null;
+	}
+	if ( ! pio_usa_tipo_externo() || ! pio_es_punto_principal( $id ) ) {
 		return get_post_meta( $id, $campo, true ) ?: null;
 	}
 	switch ( $campo ) {
@@ -172,7 +223,7 @@ function pio_galeria_punto( int $id ): array {
 
 /** ¿Puede este usuario verificar este punto? Administradores: todos; gestores: los suyos. */
 function pio_puede_verificar_punto( int $id ): bool {
-	if ( ! current_user_can( PIO_CAP_VERIFICAR ) || ! pio_es_punto( $id ) ) {
+	if ( ! current_user_can( PIO_CAP_VERIFICAR ) || ! pio_es_punto_principal( $id ) ) {
 		return false;
 	}
 	if ( current_user_can( 'edit_post', $id ) ) {
