@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { t } from '../i18n';
+import { useDatos } from './datos';
 
 /**
  * Calibración de la RA guardada en el propio móvil (cada móvil tiene su brújula y su cámara).
@@ -78,6 +79,18 @@ const suscribir = (o: () => void) => {
     oyentes.delete(o);
   };
 };
+
+/**
+ * Marcador que se usa en la cámara: el que se elige en WordPress para todos o, si allí
+ * se deja a cada visitante (o el plugin no lo dice), el de los ajustes de este móvil.
+ * `libre` indica si el visitante puede cambiarlo.
+ */
+export function useMarcador(): { marcador: Marcador; libre: boolean } {
+  const { datos } = useDatos();
+  const propio = useCalibracion().marcador;
+  const web = datos?.marcador;
+  return web && web !== 'visitante' ? { marcador: web, libre: false } : { marcador: propio, libre: true };
+}
 
 /** Calibración compartida entre pantallas. */
 export function useCalibracion() {

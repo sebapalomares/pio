@@ -1,5 +1,5 @@
 import { idioma, t } from '../i18n';
-import type { Audio, Categoria, Datos, DetalleSendero, FichaPunto, Franja, Horario, LugarViaje, Punto, PuntoQr, Ruta, Sendero, Temporada } from './tipos';
+import type { Audio, Categoria, Datos, DetalleSendero, FichaPunto, Franja, Horario, LugarViaje, MarcadorWeb, Punto, PuntoQr, Ruta, Sendero, Temporada } from './tipos';
 
 /**
  * Cliente de la API del plugin `pio` (D2, D19): https://turismocazorla.info/wp-json/pio/v1
@@ -306,9 +306,11 @@ function aRuta(r: RutaApi): Ruta {
 
 // ---------- Llamadas ----------
 
-/** Puntos, categorías, rutas (con sus paradas) y senderos de una vez. */
+const MARCADORES_WEB: MarcadorWeb[] = ['punto', 'icono', 'mira', 'visitante'];
+
+/** Puntos, categorías, rutas (con sus paradas), senderos y ajustes de la app de una vez. */
 export async function cargarDatos(): Promise<Datos> {
-  const [puntos, categorias, rutas, senderos] = await Promise.all([
+  const [puntos, categorias, rutas, senderos, ajustes] = await Promise.all([
     pedir<ResumenApi[]>('/puntos'),
     pedir<CategoriaApi[]>('/categorias'),
     pedir<RutaApi[]>('/rutas'),
@@ -317,6 +319,8 @@ export async function cargarDatos(): Promise<Datos> {
       if (e instanceof ErrorApi && e.estado === 404) return [] as SenderoApi[];
       throw e;
     }),
+    // /ajustes llega con el plugin 0.6.1: con uno anterior o si falla, sin ajustes (decide cada visitante)
+    pedir<{ marcador?: unknown }>('/ajustes').catch(() => null),
   ]);
   // /rutas solo da el número de paradas: el detalle de cada una trae las paradas en orden
   const detalles = await Promise.all(rutas.map((r) => pedir<RutaApi>(`/rutas/${r.id}`)));
@@ -325,6 +329,7 @@ export async function cargarDatos(): Promise<Datos> {
     categorias: categorias.map((c) => aCategoria(c)),
     rutas: detalles.map(aRuta),
     senderos: senderos.map(aSendero),
+    marcador: MARCADORES_WEB.find((m) => m === ajustes?.marcador) ?? null,
   };
 }
 

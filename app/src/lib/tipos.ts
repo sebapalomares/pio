@@ -142,7 +142,15 @@ export interface Datos {
   rutas: Ruta[];
   /** Vacío si el plugin aún no tiene /senderos (antes de la 0.6.0). */
   senderos: Sendero[];
+  /**
+   * Marcador de la cámara elegido en WordPress (Ajustes → Pío, GET /ajustes, plugin 0.6.1).
+   * 'visitante', null o ausente (plugin anterior o datos guardados antes): lo elige cada uno.
+   */
+  marcador?: MarcadorWeb | null;
 }
+
+/** Marcador de la cámara que llega de WordPress. */
+export type MarcadorWeb = 'punto' | 'icono' | 'mira' | 'visitante';
 
 /** Lo que devuelve /qr/{codigo}, reducido a lo que usa la app. */
 export interface PuntoQr {

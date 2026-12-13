@@ -6,13 +6,38 @@
  * Opción `pio_tipos`: tipo => 'punto' | 'sendero' | '' (apagado).
  * Sin guardar nunca: los puntos de interés como «punto» y `senderos` como «sendero».
  * Las rutas de Pío (`pio_ruta`) salen siempre.
+ *
+ * Opción `pio_marcador`: cómo se marca cada lugar en la cámara RA de la app, para todos
+ * ('punto', 'icono', 'mira') o 'visitante' (lo elige cada uno en los ajustes de la cámara).
+ * Sale en GET /ajustes.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const PIO_OPCION_TIPOS = 'pio_tipos';
+const PIO_OPCION_TIPOS    = 'pio_tipos';
+const PIO_OPCION_MARCADOR = 'pio_marcador';
+
+/** Marcadores de la cámara RA: valor => texto. */
+function pio_marcadores(): array {
+	return array(
+		'punto'     => __( 'Punto sin recuadro, unido a su etiqueta con una línea', 'pio' ),
+		'icono'     => __( 'Icono de su categoría', 'pio' ),
+		'mira'      => __( 'Recuadro de esquinas', 'pio' ),
+		'visitante' => __( 'Lo elige cada visitante en los ajustes de la cámara', 'pio' ),
+	);
+}
+
+/** Marcador elegido (por defecto, el punto). */
+function pio_marcador(): string {
+	$valor = get_option( PIO_OPCION_MARCADOR, 'punto' );
+	return array_key_exists( $valor, pio_marcadores() ) ? $valor : 'punto';
+}
+
+function pio_sanear_marcador( $valor ): string {
+	return is_string( $valor ) && array_key_exists( $valor, pio_marcadores() ) ? $valor : 'punto';
+}
 
 /** Configuración de tipos: tipo => 'punto' | 'sendero' | ''. */
 function pio_tipos_config(): array {
@@ -85,6 +110,7 @@ add_action(
 	function () {
 		register_setting( 'pio_ajustes', PIO_OPCION_TIPOS, array( 'type' => 'array', 'sanitize_callback' => 'pio_sanear_tipos' ) );
 		register_setting( 'pio_ajustes', PIO_OPCION_CAMPOS_SENDERO, array( 'type' => 'array', 'sanitize_callback' => 'pio_sanear_campos_sendero' ) );
+		register_setting( 'pio_ajustes', PIO_OPCION_MARCADOR, array( 'type' => 'string', 'sanitize_callback' => 'pio_sanear_marcador', 'default' => 'punto' ) );
 	}
 );
 
@@ -121,6 +147,48 @@ add_action(
 		<?php
 	},
 	5
+);
+
+/** Fila «Marcador en la cámara». */
+add_action(
+	'pio_ajustes_filas',
+	function () {
+		$actual = pio_marcador();
+		?>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Marcador en la cámara', 'pio' ); ?></th>
+			<td>
+				<fieldset>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Marcador en la cámara', 'pio' ); ?></legend>
+					<?php foreach ( pio_marcadores() as $valor => $texto ) : ?>
+						<label style="display:block;margin-bottom:6px">
+							<input type="radio" name="<?php echo esc_attr( PIO_OPCION_MARCADOR ); ?>" value="<?php echo esc_attr( $valor ); ?>" <?php checked( $actual, $valor ); ?> />
+							<?php echo esc_html( $texto ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<p class="description"><?php esc_html_e( 'Cómo se señala cada lugar sobre la imagen de la cámara en la app. Se aplica a todos los móviles la próxima vez que abran Pío con conexión.', 'pio' ); ?></p>
+			</td>
+		</tr>
+		<?php
+	},
+	6
+);
+
+/** GET /ajustes: ajustes de la app que se eligen en WordPress. */
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			PIO_NS,
+			'/ajustes',
+			array(
+				'methods'             => 'GET',
+				'callback'            => fn() => rest_ensure_response( array( 'marcador' => pio_marcador() ) ),
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
 );
 
 /** Vista de diagnóstico: campos de Toolset que lee Pío y el resultado para un contenido de ejemplo. */

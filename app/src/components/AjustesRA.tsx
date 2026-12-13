@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { t } from '../i18n';
-import { calibracion, OPCIONES_MARCADOR, OPCIONES_NOMBRES, OPCIONES_RADIO, textoRadio, useCalibracion, type Respuesta } from '../lib/calibracion';
+import { calibracion, OPCIONES_MARCADOR, OPCIONES_NOMBRES, OPCIONES_RADIO, textoRadio, useCalibracion, useMarcador, type Respuesta } from '../lib/calibracion';
 import { Icono } from './Icono';
 
 const RESPUESTAS: Respuesta[] = ['rapida', 'normal', 'estable'];
@@ -21,6 +21,8 @@ const TEXTO_MARCADOR = {
  */
 export function AjustesRA({ onCerrar }: { onCerrar: () => void }) {
   const c = useCalibracion();
+  // Si el marcador se elige en WordPress para todos, aquí no se ofrece
+  const { libre: marcadorLibre } = useMarcador();
   const fecha = c.fecha ? new Date(c.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : null;
 
   return (
@@ -50,13 +52,15 @@ export function AjustesRA({ onCerrar }: { onCerrar: () => void }) {
         ))}
       </Grupo>
 
-      <Grupo titulo={t('ajustes.marcador')} ayuda={t('ajustes.marcadorAyuda')}>
-        {OPCIONES_MARCADOR.map((m) => (
-          <button key={m} type="button" aria-pressed={c.marcador === m} onClick={() => calibracion.ponerMarcador(m)}>
-            {t(TEXTO_MARCADOR[m])}
-          </button>
-        ))}
-      </Grupo>
+      {marcadorLibre && (
+        <Grupo titulo={t('ajustes.marcador')} ayuda={t('ajustes.marcadorAyuda')}>
+          {OPCIONES_MARCADOR.map((m) => (
+            <button key={m} type="button" aria-pressed={c.marcador === m} onClick={() => calibracion.ponerMarcador(m)}>
+              {t(TEXTO_MARCADOR[m])}
+            </button>
+          ))}
+        </Grupo>
+      )}
 
       <Grupo titulo={t('ajustes.respuesta')} ayuda={t('ajustes.respuestaAyuda')}>
         {RESPUESTAS.map((r) => (
