@@ -37,7 +37,7 @@ export default function Sello() {
         <div className="sello-interior">
           <span className="etiqueta-suave">{t('sello.lugar')}</span>
           <span className="texto-azul">
-            <Icono nombre={iconoCategoria(p.categoria.slug)} tamano={44} />
+            <Icono nombre={iconoCategoria(p.categoria)} tamano={44} />
           </span>
           <strong className="titulo-3">{p.nombre}</strong>
           {ruta && <span className="etiqueta-suave">{t('sello.parada', { n: nParada, fecha })}</span>}

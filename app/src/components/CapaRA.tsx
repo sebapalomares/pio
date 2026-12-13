@@ -3,7 +3,7 @@ import { campoVertical, useMarcador } from '../lib/calibracion';
 import type { Marcador } from '../lib/tipos';
 import { elegirCentrado } from '../lib/ra';
 import { t } from '../i18n';
-import { iconoCategoria, trazosIcono } from './Icono';
+import { trazosIcono, type NombreIcono } from './Icono';
 
 /** Un lugar listo para pintar en la cámara. */
 export interface ItemRA {
@@ -15,8 +15,8 @@ export interface ItemRA {
   elev: number | null; // grados sobre el horizonte (null = desconocido → en el horizonte)
   /** Ubicación sin verificar (D22): mira y etiqueta con borde discontinuo. */
   aproximado?: boolean;
-  /** Slug de su categoría, para el marcador con icono. */
-  categoria?: string;
+  /** Icono de su categoría, para el marcador «icono» (sin él, el pin de ubicación). */
+  icono?: NombreIcono;
 }
 
 interface Props {
@@ -204,7 +204,7 @@ export function CapaRA({ items, campo, inclinacion, elegido = null, onElegir, ma
               ) : marcador === 'punto' ? (
                 <Punto x={p.x} y={p.y} />
               ) : marcador === 'icono' ? (
-                <IconoLugar x={p.x} y={p.y} tam={p.tam} categoria={p.categoria} />
+                <IconoLugar x={p.x} y={p.y} tam={p.tam} icono={p.icono ?? 'ubicacion'} />
               ) : (
                 <Mira x={p.x} y={p.y} tam={p.tam} />
               )}
@@ -287,7 +287,7 @@ function Punto({ x, y }: { x: number; y: number }) {
 }
 
 /** Círculo con el icono de la categoría del lugar, centrado en él. */
-function IconoLugar({ x, y, tam, categoria }: { x: number; y: number; tam: number; categoria?: string }) {
+function IconoLugar({ x, y, tam, icono }: { x: number; y: number; tam: number; icono: NombreIcono }) {
   const lado = tam * 0.56; // el icono (24 × 24) dentro del círculo
   return (
     <>
@@ -300,7 +300,7 @@ function IconoLugar({ x, y, tam, categoria }: { x: number; y: number; tam: numbe
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {trazosIcono(iconoCategoria(categoria ?? ''))}
+        {trazosIcono(icono)}
       </g>
     </>
   );

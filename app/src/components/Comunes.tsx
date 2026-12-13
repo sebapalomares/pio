@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { idioma, t } from '../i18n';
 import { useDatos } from '../lib/datos';
 import { Icono, iconoCategoria, type NombreIcono } from './Icono';
+import type { Categoria } from '../lib/tipos';
 
 /** Barra inferior: Explorar, Mapa, Escanear, Pasaporte. */
 export function BarraNavegacion() {
@@ -56,10 +57,10 @@ export function LogoPastilla({ oscuro = false }: { oscuro?: boolean }) {
 }
 
 /** Hueco para la foto de un lugar mientras no hay fotos reales. */
-export function FotoHueco({ slug, tamano, foto }: { slug: string; tamano: number; foto?: string | null }) {
+export function FotoHueco({ categoria, tamano, foto }: { categoria: Categoria; tamano: number; foto?: string | null }) {
   return (
     <span className="foto-hueco" style={{ width: tamano, height: tamano }} aria-hidden="true">
-      {foto ? <img src={foto} alt="" loading="lazy" /> : <Icono nombre={iconoCategoria(slug)} tamano={Math.round(tamano * 0.4)} />}
+      {foto ? <img src={foto} alt="" loading="lazy" /> : <Icono nombre={iconoCategoria(categoria)} tamano={Math.round(tamano * 0.4)} />}
     </span>
   );
 }

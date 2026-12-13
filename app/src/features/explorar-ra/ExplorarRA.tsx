@@ -10,7 +10,7 @@ import { AjustesRA } from '../../components/AjustesRA';
 import { anguloElevacion, useElevaciones } from '../../lib/elevacion';
 import { CapaRA, type ItemRA } from '../../components/CapaRA';
 import { BarraNavegacion, FotoHueco, LogoPastilla, SelectorModo } from '../../components/Comunes';
-import { Icono } from '../../components/Icono';
+import { Icono, iconoCategoria } from '../../components/Icono';
 import { Radar } from '../../components/Radar';
 
 /** Pantalla 1 · Explorar con la cámara (tema oscuro). */
@@ -44,7 +44,7 @@ export default function ExplorarRA() {
         // Ubicación sin verificar (D22): sale, pero marcada como aproximada
         subtitulo: `${p.verificado ? formatearDistancia(p.d) : t('ra.aprox', { distancia: formatearDistancia(p.d) })} · ${p.categoria.nombre}`,
         aproximado: !p.verificado,
-        categoria: p.categoria.slug,
+        icono: iconoCategoria(p.categoria),
         d: p.d,
         rel: p.rel,
         elev: s.posicion ? anguloElevacion(s.posicion, p, p.d) : null,
@@ -122,7 +122,7 @@ export default function ExplorarRA() {
         {seleccionado ? (
           <>
             <div className="fila-lugar">
-              <FotoHueco slug={seleccionado.categoria.slug} tamano={64} foto={seleccionado.foto} />
+              <FotoHueco categoria={seleccionado.categoria} tamano={64} foto={seleccionado.foto} />
               <div className="fila-lugar-texto">
                 <span className="etiqueta-azul">
                   {seleccionado.categoria.nombre} · {formatearDistancia(seleccionado.d)}

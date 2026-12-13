@@ -489,7 +489,7 @@ export default function Mapa() {
               )}
               {visibles.slice(0, 20).map((p) => (
                 <Link key={p.id} to={`/lugar/${p.id}`} className="fila-lista">
-                  <FotoHueco slug={p.categoria.slug} tamano={48} foto={p.foto} />
+                  <FotoHueco categoria={p.categoria} tamano={48} foto={p.foto} />
                   <span className="fila-lista-texto">
                     <strong>{p.nombre}</strong>
                     <span className={p.categoria.slug === 'senderos' ? 'texto-verde' : 'texto-suave'}>

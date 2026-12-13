@@ -35,6 +35,7 @@ interface CategoriaApi {
   id: number;
   nombre: string;
   slug: string;
+  icono?: string | null; // plugin 0.6.1
 }
 interface ResumenApi {
   id: number;
@@ -166,7 +167,7 @@ const urlONula = (v: unknown): string | null => (typeof v === 'string' && /^http
 
 function aCategoria(c: CategoriaApi | null): Categoria {
   if (!c) return { nombre: t('comun.lugar'), slug: '' };
-  return { id: c.id, nombre: textoPlano(c.nombre), slug: c.slug };
+  return { id: c.id, nombre: textoPlano(c.nombre), slug: c.slug, icono: typeof c.icono === 'string' ? c.icono : null };
 }
 
 function aResumen(r: ResumenApi) {

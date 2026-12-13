@@ -10,6 +10,8 @@ export interface Categoria {
   id?: number;
   nombre: string;
   slug: string;
+  /** Icono elegido en WordPress («Icono en Pío», plugin 0.6.1); sin él, el de su slug (ver iconoCategoria). */
+  icono?: string | null;
 }
 
 /** Punto para el mapa, la lista y la RA. Siempre tiene coordenadas (D19: los que no, no entran). */

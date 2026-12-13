@@ -19,6 +19,7 @@ require_once PIO_DIR . 'includes/roles.php';
 require_once PIO_DIR . 'includes/toolset.php';
 require_once PIO_DIR . 'includes/origen.php';
 require_once PIO_DIR . 'includes/ajustes.php';
+require_once PIO_DIR . 'includes/iconos.php';
 require_once PIO_DIR . 'includes/idioma.php';
 require_once PIO_DIR . 'includes/tipos.php';
 require_once PIO_DIR . 'includes/api.php';
