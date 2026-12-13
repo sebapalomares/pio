@@ -10,6 +10,8 @@ export interface Categoria {
   id?: number;
   nombre: string;
   slug: string;
+  /** Icono elegido en WordPress («Icono en Pío», plugin 0.6.1); sin él, el de su slug (ver iconoCategoria). */
+  icono?: string | null;
 }
 
 /** Punto para el mapa, la lista y la RA. Siempre tiene coordenadas (D19: los que no, no entran). */
@@ -142,7 +144,15 @@ export interface Datos {
   rutas: Ruta[];
   /** Vacío si el plugin aún no tiene /senderos (antes de la 0.6.0). */
   senderos: Sendero[];
+  /**
+   * Marcador de la cámara, elegido solo en WordPress (Ajustes → Pío, GET /ajustes, plugin 0.6.1).
+   * null o ausente (plugin anterior o datos guardados antes): el punto.
+   */
+  marcador?: Marcador | null;
 }
+
+/** Cómo se marca cada lugar en la cámara RA: punto con línea, icono de su categoría o recuadro de esquinas. */
+export type Marcador = 'punto' | 'icono' | 'mira';
 
 /** Lo que devuelve /qr/{codigo}, reducido a lo que usa la app. */
 export interface PuntoQr {

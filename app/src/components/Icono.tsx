@@ -34,6 +34,18 @@ const TRAZOS = {
   enlace: <><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v6H4V6h6" /></>,
   ubicacion: <><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></>,
   lista: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  // Iconos de categoría (se eligen en WordPress, en cada categoría: «Icono en Pío»)
+  iglesia: <><path d="M12 2v5M10 4h4" /><path d="M5 21v-9l7-5 7 5v9z" /><path d="M10 21v-4a2 2 0 0 1 4 0v4" /></>,
+  museo: <><path d="M3 9l9-5 9 5z" /><path d="M5.5 9v9M10 9v9M14 9v9M18.5 9v9" /><path d="M3 21h18M4 18h16" /></>,
+  columna: <><path d="M6 3h12M7.5 6h9" /><path d="M9 6v12M12 6v12M15 6v12" /><path d="M7 18h10M5 21h14" /></>,
+  guia: <><circle cx="8.5" cy="6" r="2.5" /><path d="M4.5 21v-5.5a4 4 0 0 1 8 0V21" /><path d="M17 21V4l4 2.5L17 9" /></>,
+  mirador: <><circle cx="6.5" cy="16" r="3.5" /><circle cx="17.5" cy="16" r="3.5" /><path d="M10 16h4M4.5 13 7 5h3l.5 8M19.5 13 17 5h-3l-.5 8" /></>,
+  arbol: <><path d="M12 22v-5" /><path d="M12 2 6.5 9.5h3L5 17h14l-4.5-7.5h3z" /></>,
+  ave: <><path d="M15.5 7.5h.01" /><path d="M19 9.5 22 10l-3 1.5c0 4.5-3.5 7.5-8 7.5H3l4-4.5c-1-4 1.5-8 6.5-8 2.5 0 5.5 1 5.5 3z" /><path d="M10 19l-1 3M14 18.5l1 3.5" /></>,
+  estrella: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
+  cubiertos: <><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18" /><path d="M18 21V3c-2 1.5-3.5 4.5-3.5 9H18" /></>,
+  cama: <><path d="M3 6v14M21 20v-6a3 3 0 0 0-3-3h-8v6" /><path d="M3 17h18" /><circle cx="6.5" cy="13" r="1.5" /></>,
+  bici: <><circle cx="5.5" cy="16" r="3.5" /><circle cx="18.5" cy="16" r="3.5" /><path d="M5.5 16 9 9h6l3.5 7M9 9l3.5 7L15 9M8 6h3" /></>,
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;
@@ -59,13 +71,39 @@ export function Icono({ nombre, tamano = 24, etiqueta }: { nombre: NombreIcono; 
   );
 }
 
-export function iconoCategoria(slug: string): NombreIcono {
-  if (slug === 'fuentes') return 'gota';
-  if (slug === 'senderos') return 'montana';
-  return 'castillo';
+/** Trazos de un icono, para dibujarlo dentro de otro SVG (p. ej. la capa de RA). */
+export const trazosIcono = (nombre: NombreIcono) => TRAZOS[nombre];
+
+/** ¿Es el nombre de un icono de la app? */
+export const esIcono = (v: unknown): v is NombreIcono => typeof v === 'string' && Object.hasOwn(TRAZOS, v);
+
+/** Icono de cada categoría mientras no se elija otro en WordPress (mismo reparto que `pio_icono_por_defecto`). */
+const POR_DEFECTO: Record<string, NombreIcono> = {
+  monumentos: 'castillo',
+  cultura: 'museo',
+  patrimonio: 'columna',
+  'picos-y-cumbres': 'montana',
+  'guias-de-turismo': 'guia',
+  fuentes: 'gota',
+  senderos: 'montana',
+  gastronomia: 'cubiertos',
+  'donde-comer': 'cubiertos',
+  'casas-rurales': 'cama',
+  astroturismo: 'estrella',
+  ornitologia: 'ave',
+};
+
+/**
+ * Icono de una categoría: el elegido en WordPress («Icono en Pío», llega como `icono`);
+ * si no, el de su slug; sin categoría, el pin de ubicación.
+ */
+export function iconoCategoria(c: string | { slug: string; icono?: string | null }): NombreIcono {
+  const { slug, icono } = typeof c === 'string' ? { slug: c, icono: null } : c;
+  if (esIcono(icono)) return icono;
+  return POR_DEFECTO[slug] ?? (slug ? 'castillo' : 'ubicacion');
 }
 
 /** Icono de una ruta: el que se elige en WordPress (campo `icono`) si existe aquí; si no, el castillo. */
 export function iconoRuta(icono: string | null): NombreIcono {
-  return icono && Object.hasOwn(TRAZOS, icono) ? (icono as NombreIcono) : 'castillo';
+  return esIcono(icono) ? icono : 'castillo';
 }

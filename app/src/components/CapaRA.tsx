@@ -1,7 +1,9 @@
 import { useRef } from 'react';
-import { campoVertical } from '../lib/calibracion';
+import { campoVertical, useMarcador } from '../lib/calibracion';
+import type { Marcador } from '../lib/tipos';
 import { elegirCentrado } from '../lib/ra';
 import { t } from '../i18n';
+import { trazosIcono, type NombreIcono } from './Icono';
 
 /** Un lugar listo para pintar en la cámara. */
 export interface ItemRA {
@@ -13,6 +15,8 @@ export interface ItemRA {
   elev: number | null; // grados sobre el horizonte (null = desconocido → en el horizonte)
   /** Ubicación sin verificar (D22): mira y etiqueta con borde discontinuo. */
   aproximado?: boolean;
+  /** Icono de su categoría, para el marcador «icono» (sin él, el pin de ubicación). */
+  icono?: NombreIcono;
 }
 
 interface Props {
@@ -35,6 +39,15 @@ const ALTO_COMPACTA = 34; // etiqueta compacta (solo el nombre): el resto
 const SEPARACION = 18; // entre la etiqueta y el recuadro
 const FILAS = 6; // huecos que se prueban encima y debajo de cada mira
 const AGRUPAR = 24; // px: miras más cercanas que esto se juntan en una
+const TAM_PUNTO = 14; // px: marcador «punto»
+const TAM_ICONO = 36; // px: marcador «icono» (círculo con el icono de la categoría)
+
+/** Tamaño en pantalla del marcador de un lugar a d metros. */
+function tamMarcador(marcador: Marcador, d: number) {
+  if (marcador === 'punto') return TAM_PUNTO;
+  if (marcador === 'icono') return TAM_ICONO;
+  return Math.round(Math.min(88, Math.max(30, 6000 / Math.max(d, 1))));
+}
 
 /** Elementos de la pantalla que las etiquetas no deben tapar (radar, botones…): llevan data-ra-obstaculo. */
 function obstaculos(): Caja[] {
@@ -58,11 +71,13 @@ const anchoEtiqueta = (p: ItemRA, compacta: boolean) =>
   compacta ? Math.min(170, 40 + p.nombre.length * 7.2) : Math.min(260, 58 + Math.max(p.nombre.length * 7.6, p.subtitulo.length * 6.4));
 
 /**
- * Capa de realidad aumentada: sobre cada lugar, un recuadro (mira) a su altura real;
+ * Capa de realidad aumentada: sobre cada lugar, su marcador (punto, icono de su categoría o
+ * recuadro de esquinas, elegido en Ajustes → Pío de WordPress) a su altura real;
  * encima o debajo, su etiqueta; y una línea que los une.
  * El lugar que tienes en el centro (o el elegido) se resalta en amarillo.
  */
 export function CapaRA({ items, campo, inclinacion, elegido = null, onElegir, margenArriba = 150, margenAbajo = 300, verHorizonte = false, nombresHasta = null }: Props) {
+  const marcador = useMarcador();
   const W = window.innerWidth;
   const H = window.innerHeight;
   const medioV = campoVertical(campo, W, H) / 2;
@@ -84,7 +99,7 @@ export function CapaRA({ items, campo, inclinacion, elegido = null, onElegir, ma
     ...p,
     x: W * (0.5 + p.rel / campo),
     y: horizonte - ((p.elev ?? 0) / medioV) * (H / 2),
-    tam: Math.round(Math.min(88, Math.max(30, 6000 / Math.max(p.d, 1)))),
+    tam: tamMarcador(marcador, p.d),
   }));
 
   // Lugares que caen casi en el mismo punto de la imagen: una sola mira (la del destacado o la
@@ -184,7 +199,15 @@ export function CapaRA({ items, campo, inclinacion, elegido = null, onElegir, ma
                   y2={e.debajo ? p.y + p.tam / 2 : p.y - p.tam / 2}
                 />
               )}
-              {p.lejano ? <PinLejano x={p.x} y={p.y} /> : <Mira x={p.x} y={p.y} tam={p.tam} />}
+              {p.lejano ? (
+                <PinLejano x={p.x} y={p.y} />
+              ) : marcador === 'punto' ? (
+                <Punto x={p.x} y={p.y} />
+              ) : marcador === 'icono' ? (
+                <IconoLugar x={p.x} y={p.y} tam={p.tam} icono={p.icono ?? 'ubicacion'} />
+              ) : (
+                <Mira x={p.x} y={p.y} tam={p.tam} />
+              )}
             </g>
           );
         })}
@@ -249,6 +272,36 @@ function Mira({ x, y, tam }: { x: number; y: number; tam: number }) {
       <path className="ra-mira-sombra" d={d} />
       <path className="ra-mira" d={d} />
       <circle className="ra-mira-punto" cx={x} cy={y} r={3} />
+    </>
+  );
+}
+
+/** Punto sin recuadro sobre el lugar; la línea lo une con su etiqueta. */
+function Punto({ x, y }: { x: number; y: number }) {
+  return (
+    <>
+      <circle className="ra-punto-sombra" cx={x} cy={y} r={TAM_PUNTO / 2} />
+      <circle className="ra-punto" cx={x} cy={y} r={TAM_PUNTO / 2 - 2} />
+    </>
+  );
+}
+
+/** Círculo con el icono de la categoría del lugar, centrado en él. */
+function IconoLugar({ x, y, tam, icono }: { x: number; y: number; tam: number; icono: NombreIcono }) {
+  const lado = tam * 0.56; // el icono (24 × 24) dentro del círculo
+  return (
+    <>
+      <circle className="ra-icono-fondo" cx={x} cy={y} r={tam / 2} />
+      <g
+        className="ra-icono"
+        transform={`translate(${x - lado / 2} ${y - lado / 2}) scale(${lado / 24})`}
+        fill="none"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {trazosIcono(icono)}
+      </g>
     </>
   );
 }

@@ -268,7 +268,7 @@ export const es = {
   'demo.qrReales': 'Cada lugar tiene su código QR en WordPress (https://pio.turismocazorla.info/qr/…). Los de prueba solo existen con los datos de demostración, en desarrollo.',
   'demo.pruebaTecnica': 'Prueba técnica de sensores',
   'pantallas.0.nombre': 'Bienvenida y permisos',
-  'pantallas.0.que': 'Pide cámara, ubicación y orientación; «Empezar» lleva a la cámara.',
+  'pantallas.0.que': 'Explica qué permisos pide la app: cámara, ubicación y orientación.',
   'pantallas.1.nombre': 'Explorar con la cámara',
   'pantallas.1.que': 'Etiquetas de los lugares reales; las de ubicación aproximada, con borde discontinuo; radar con la N.',
   'pantallas.2.nombre': 'Mapa',

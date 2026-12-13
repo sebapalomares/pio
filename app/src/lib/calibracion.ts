@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { t } from '../i18n';
+import { useDatos } from './datos';
+import type { Marcador } from './tipos';
 
 /**
  * Calibración de la RA guardada en el propio móvil (cada móvil tiene su brújula y su cámara).
@@ -72,6 +74,11 @@ const suscribir = (o: () => void) => {
     oyentes.delete(o);
   };
 };
+
+/** Marcador de la cámara: el que se elige en WordPress para todos (el punto si el plugin no lo dice). */
+export function useMarcador(): Marcador {
+  return useDatos().datos?.marcador ?? 'punto';
+}
 
 /** Calibración compartida entre pantallas. */
 export function useCalibracion() {

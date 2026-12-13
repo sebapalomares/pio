@@ -58,7 +58,7 @@ export default function Ficha() {
           <img className="ficha-foto-img" src={fotos[0]} alt="" />
         ) : (
           <span className="ficha-foto-icono" aria-hidden="true">
-            <Icono nombre={iconoCategoria(p.categoria.slug)} tamano={64} />
+            <Icono nombre={iconoCategoria(p.categoria)} tamano={64} />
           </span>
         )}
         <div className="ficha-foto-botones">

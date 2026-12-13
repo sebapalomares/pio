@@ -1,5 +1,5 @@
 import { idioma, t } from '../i18n';
-import type { Audio, Categoria, Datos, DetalleSendero, FichaPunto, Franja, Horario, LugarViaje, Punto, PuntoQr, Ruta, Sendero, Temporada } from './tipos';
+import type { Audio, Categoria, Datos, DetalleSendero, FichaPunto, Franja, Horario, LugarViaje, Marcador, Punto, PuntoQr, Ruta, Sendero, Temporada } from './tipos';
 
 /**
  * Cliente de la API del plugin `pio` (D2, D19): https://turismocazorla.info/wp-json/pio/v1
@@ -35,6 +35,7 @@ interface CategoriaApi {
   id: number;
   nombre: string;
   slug: string;
+  icono?: string | null; // plugin 0.6.1
 }
 interface ResumenApi {
   id: number;
@@ -166,7 +167,7 @@ const urlONula = (v: unknown): string | null => (typeof v === 'string' && /^http
 
 function aCategoria(c: CategoriaApi | null): Categoria {
   if (!c) return { nombre: t('comun.lugar'), slug: '' };
-  return { id: c.id, nombre: textoPlano(c.nombre), slug: c.slug };
+  return { id: c.id, nombre: textoPlano(c.nombre), slug: c.slug, icono: typeof c.icono === 'string' ? c.icono : null };
 }
 
 function aResumen(r: ResumenApi) {
@@ -306,9 +307,11 @@ function aRuta(r: RutaApi): Ruta {
 
 // ---------- Llamadas ----------
 
-/** Puntos, categorías, rutas (con sus paradas) y senderos de una vez. */
+const MARCADORES: Marcador[] = ['punto', 'icono', 'mira'];
+
+/** Puntos, categorías, rutas (con sus paradas), senderos y ajustes de la app de una vez. */
 export async function cargarDatos(): Promise<Datos> {
-  const [puntos, categorias, rutas, senderos] = await Promise.all([
+  const [puntos, categorias, rutas, senderos, ajustes] = await Promise.all([
     pedir<ResumenApi[]>('/puntos'),
     pedir<CategoriaApi[]>('/categorias'),
     pedir<RutaApi[]>('/rutas'),
@@ -317,6 +320,8 @@ export async function cargarDatos(): Promise<Datos> {
       if (e instanceof ErrorApi && e.estado === 404) return [] as SenderoApi[];
       throw e;
     }),
+    // /ajustes llega con el plugin 0.6.1: con uno anterior o si falla, sin ajustes (marcador por defecto)
+    pedir<{ marcador?: unknown }>('/ajustes').catch(() => null),
   ]);
   // /rutas solo da el número de paradas: el detalle de cada una trae las paradas en orden
   const detalles = await Promise.all(rutas.map((r) => pedir<RutaApi>(`/rutas/${r.id}`)));
@@ -325,6 +330,7 @@ export async function cargarDatos(): Promise<Datos> {
     categorias: categorias.map((c) => aCategoria(c)),
     rutas: detalles.map(aRuta),
     senderos: senderos.map(aSendero),
+    marcador: MARCADORES.find((m) => m === ajustes?.marcador) ?? null,
   };
 }
 

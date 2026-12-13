@@ -95,6 +95,7 @@ function pio_categoria_de( int $id ): ?array {
 		'id'     => $terminos[0]->term_id,
 		'nombre' => html_entity_decode( $terminos[0]->name, ENT_QUOTES, 'UTF-8' ),
 		'slug'   => $terminos[0]->slug,
+		'icono'  => pio_icono_categoria( $terminos[0] ),
 	);
 }
 
@@ -201,7 +202,12 @@ function pio_api_categorias(): WP_REST_Response {
 	}
 	return rest_ensure_response(
 		array_map(
-			fn( $t ) => array( 'id' => $t->term_id, 'nombre' => html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ), 'slug' => $t->slug ),
+			fn( $t ) => array(
+				'id'     => $t->term_id,
+				'nombre' => html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ),
+				'slug'   => $t->slug,
+				'icono'  => pio_icono_categoria( $t ),
+			),
 			$terminos
 		)
 	);
