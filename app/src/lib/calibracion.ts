@@ -18,7 +18,13 @@ export interface Calibracion {
   radio: number | null; // metros; null = todos los lugares
   nombresHasta: number | null; // metros; más lejos, solo el pin; null = nombres en todos
   respuesta: Respuesta;
+  /** Cómo se marca cada lugar en la cámara: recuadro de esquinas, punto o icono de su categoría. */
+  marcador: Marcador;
 }
+
+/** Marcador de cada lugar en la cámara RA. */
+export type Marcador = 'mira' | 'punto' | 'icono';
+export const OPCIONES_MARCADOR: Marcador[] = ['punto', 'icono', 'mira'];
 
 /** Cómo de rápido sigue la brújula al móvil: rápida (más nerviosa) o estable (más suave). */
 export type Respuesta = 'rapida' | 'normal' | 'estable';
@@ -35,7 +41,7 @@ export const OPCIONES_RADIO: (number | null)[] = [500, 1000, 2000, 5000, null];
 export const OPCIONES_NOMBRES: (number | null)[] = [300, 600, 1000, null];
 
 const CLAVE = 'pio:calibracion:v1';
-const AJUSTES_INICIALES = { radio: 2000, nombresHasta: 600, respuesta: 'normal' as Respuesta };
+const AJUSTES_INICIALES = { radio: 2000, nombresHasta: 600, respuesta: 'normal' as Respuesta, marcador: 'punto' as Marcador };
 const VACIA: Calibracion = { desfase: 0, campo: null, referencia: null, fecha: null, ...AJUSTES_INICIALES };
 
 /** Si no se puede medir ni estimar, el valor de siempre. */
@@ -100,6 +106,9 @@ export const calibracion = {
   },
   ponerRespuesta(respuesta: Respuesta) {
     guardar({ respuesta });
+  },
+  ponerMarcador(marcador: Marcador) {
+    guardar({ marcador });
   },
 };
 

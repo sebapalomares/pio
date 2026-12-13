@@ -59,6 +59,9 @@ export function Icono({ nombre, tamano = 24, etiqueta }: { nombre: NombreIcono; 
   );
 }
 
+/** Trazos de un icono, para dibujarlo dentro de otro SVG (p. ej. la capa de RA). */
+export const trazosIcono = (nombre: NombreIcono) => TRAZOS[nombre];
+
 export function iconoCategoria(slug: string): NombreIcono {
   if (slug === 'fuentes') return 'gota';
   if (slug === 'senderos') return 'montana';

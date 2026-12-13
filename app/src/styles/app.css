@@ -622,6 +622,14 @@ button.fila-lista { width: 100%; background: none; border-left: 0; border-right:
 .ra-lineas .destacado line { stroke: var(--amarillo-pico); stroke-width: 2; }
 .ra-lineas .destacado .ra-mira { stroke: var(--amarillo-pico); stroke-width: 3; }
 .ra-lineas .destacado .ra-mira-punto { fill: var(--amarillo-pico); }
+/* Marcador «punto» y «icono» (Ajustes de la cámara) */
+.ra-punto-sombra { fill: rgba(0, 0, 0, 0.45); }
+.ra-punto { fill: #fff; }
+.ra-lineas .destacado .ra-punto { fill: var(--amarillo-pico); }
+.ra-icono-fondo { fill: #fff; stroke: rgba(0, 0, 0, 0.35); stroke-width: 2; }
+.ra-icono { stroke: var(--azul-rio); }
+.ra-lineas .destacado .ra-icono-fondo { fill: var(--amarillo-pico); }
+.ra-lineas .destacado .ra-icono { stroke: var(--tinta); }
 .etiqueta-ra.elegida { border-color: var(--amarillo-pico); }
 
 /* Botón «Calibrar» bajo el radar */
@@ -710,6 +718,9 @@ button.fila-lista { width: 100%; background: none; border-left: 0; border-right:
 .calibrar-pie .boton-enlace { align-self: auto; padding: 0; flex: none; }
 .calibrar-ajuste .boton-redondo { width: var(--zona-tactil); height: var(--zona-tactil); flex: none; }
 .ra-lineas .aprox .ra-mira, .ra-lineas .aprox line { stroke-dasharray: 5 4; }
+.ra-lineas .aprox .ra-punto { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 3 2; }
+.ra-lineas .aprox.destacado .ra-punto { stroke: var(--amarillo-pico); }
+.ra-lineas .aprox .ra-icono-fondo { stroke: var(--azul-rio); stroke-dasharray: 4 3; }
 /* Nombres largos de WordPress: la etiqueta no pasa de 260 px y el nombre se corta con «…» */
 .etiqueta-ra { max-width: min(260px, calc(100vw - 16px)); }
 .etiqueta-ra .etiqueta-texto { min-width: 0; }

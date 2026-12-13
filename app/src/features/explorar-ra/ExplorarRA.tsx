@@ -44,6 +44,7 @@ export default function ExplorarRA() {
         // Ubicación sin verificar (D22): sale, pero marcada como aproximada
         subtitulo: `${p.verificado ? formatearDistancia(p.d) : t('ra.aprox', { distancia: formatearDistancia(p.d) })} · ${p.categoria.nombre}`,
         aproximado: !p.verificado,
+        categoria: p.categoria.slug,
         d: p.d,
         rel: p.rel,
         elev: s.posicion ? anguloElevacion(s.posicion, p, p.d) : null,
