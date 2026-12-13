@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { t } from '../i18n';
 import { useDatos } from './datos';
+import type { Marcador } from './tipos';
 
 /**
  * Calibración de la RA guardada en el propio móvil (cada móvil tiene su brújula y su cámara).
@@ -19,13 +20,7 @@ export interface Calibracion {
   radio: number | null; // metros; null = todos los lugares
   nombresHasta: number | null; // metros; más lejos, solo el pin; null = nombres en todos
   respuesta: Respuesta;
-  /** Cómo se marca cada lugar en la cámara: recuadro de esquinas, punto o icono de su categoría. */
-  marcador: Marcador;
 }
-
-/** Marcador de cada lugar en la cámara RA. */
-export type Marcador = 'mira' | 'punto' | 'icono';
-export const OPCIONES_MARCADOR: Marcador[] = ['punto', 'icono', 'mira'];
 
 /** Cómo de rápido sigue la brújula al móvil: rápida (más nerviosa) o estable (más suave). */
 export type Respuesta = 'rapida' | 'normal' | 'estable';
@@ -42,7 +37,7 @@ export const OPCIONES_RADIO: (number | null)[] = [500, 1000, 2000, 5000, null];
 export const OPCIONES_NOMBRES: (number | null)[] = [300, 600, 1000, null];
 
 const CLAVE = 'pio:calibracion:v1';
-const AJUSTES_INICIALES = { radio: 2000, nombresHasta: 600, respuesta: 'normal' as Respuesta, marcador: 'punto' as Marcador };
+const AJUSTES_INICIALES = { radio: 2000, nombresHasta: 600, respuesta: 'normal' as Respuesta };
 const VACIA: Calibracion = { desfase: 0, campo: null, referencia: null, fecha: null, ...AJUSTES_INICIALES };
 
 /** Si no se puede medir ni estimar, el valor de siempre. */
@@ -80,16 +75,9 @@ const suscribir = (o: () => void) => {
   };
 };
 
-/**
- * Marcador que se usa en la cámara: el que se elige en WordPress para todos o, si allí
- * se deja a cada visitante (o el plugin no lo dice), el de los ajustes de este móvil.
- * `libre` indica si el visitante puede cambiarlo.
- */
-export function useMarcador(): { marcador: Marcador; libre: boolean } {
-  const { datos } = useDatos();
-  const propio = useCalibracion().marcador;
-  const web = datos?.marcador;
-  return web && web !== 'visitante' ? { marcador: web, libre: false } : { marcador: propio, libre: true };
+/** Marcador de la cámara: el que se elige en WordPress para todos (el punto si el plugin no lo dice). */
+export function useMarcador(): Marcador {
+  return useDatos().datos?.marcador ?? 'punto';
 }
 
 /** Calibración compartida entre pantallas. */
@@ -119,9 +107,6 @@ export const calibracion = {
   },
   ponerRespuesta(respuesta: Respuesta) {
     guardar({ respuesta });
-  },
-  ponerMarcador(marcador: Marcador) {
-    guardar({ marcador });
   },
 };
 

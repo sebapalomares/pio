@@ -211,11 +211,6 @@ export const es = {
   'ajustes.respuestaRapida': 'Rápida',
   'ajustes.respuestaNormal': 'Normal',
   'ajustes.respuestaEstable': 'Estable',
-  'ajustes.marcador': 'Marcador de cada lugar',
-  'ajustes.marcadorAyuda': 'Punto: un punto sin recuadro, unido a su etiqueta con una línea. Icono: el dibujo de su categoría. Recuadro: las esquinas de antes.',
-  'ajustes.marcadorPunto': 'Punto',
-  'ajustes.marcadorIcono': 'Icono',
-  'ajustes.marcadorMira': 'Recuadro',
   'ajustes.calibrado': 'Calibrada el {fecha} ({desfase}°)',
 
   // Calibrar la brújula y la cámara

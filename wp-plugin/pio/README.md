@@ -38,7 +38,7 @@ Admite grupos repetibles (una fila por temporada) y campos con JSON `[{desde, ha
 
 - `GET /senderos` y `GET /senderos/{id}`: datos de los campos y, si faltan, del GPX; trazado simplificado, perfil, waypoints y paradas.
 - Caja **«Pío · audioguía y sendero»** en el editor: audioguía (MP3) en puntos y senderos; GPX y paradas en senderos. Se pueden subir `.gpx`.
-- `GET /ajustes` (0.6.1): `{ "marcador": "punto" | "icono" | "mira" | "visitante" }`, el marcador de la cámara RA que se elige en Ajustes → Pío («visitante»: lo elige cada uno en la app).
+- `GET /ajustes` (0.6.1): `{ "marcador": "punto" | "icono" | "mira" }`, el marcador de la cámara RA, igual para todos. Solo se elige en Ajustes → Pío.
 - `GET /paquete/{ruta|sendero}/{id}`: archivos (fotos, audios) con su tamaño y la zona del mapa, para la mochila de la app.
 
 ## Idiomas (D11)

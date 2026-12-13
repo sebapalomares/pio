@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { campoVertical, useMarcador, type Marcador } from '../lib/calibracion';
+import { campoVertical, useMarcador } from '../lib/calibracion';
+import type { Marcador } from '../lib/tipos';
 import { elegirCentrado } from '../lib/ra';
 import { t } from '../i18n';
 import { iconoCategoria, trazosIcono } from './Icono';
@@ -71,12 +72,12 @@ const anchoEtiqueta = (p: ItemRA, compacta: boolean) =>
 
 /**
  * Capa de realidad aumentada: sobre cada lugar, su marcador (punto, icono de su categoría o
- * recuadro de esquinas, elegido en WordPress o en los ajustes de la cámara) a su altura real;
+ * recuadro de esquinas, elegido en Ajustes → Pío de WordPress) a su altura real;
  * encima o debajo, su etiqueta; y una línea que los une.
  * El lugar que tienes en el centro (o el elegido) se resalta en amarillo.
  */
 export function CapaRA({ items, campo, inclinacion, elegido = null, onElegir, margenArriba = 150, margenAbajo = 300, verHorizonte = false, nombresHasta = null }: Props) {
-  const { marcador } = useMarcador();
+  const marcador = useMarcador();
   const W = window.innerWidth;
   const H = window.innerHeight;
   const medioV = campoVertical(campo, W, H) / 2;

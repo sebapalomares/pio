@@ -7,9 +7,8 @@
  * Sin guardar nunca: los puntos de interés como «punto» y `senderos` como «sendero».
  * Las rutas de Pío (`pio_ruta`) salen siempre.
  *
- * Opción `pio_marcador`: cómo se marca cada lugar en la cámara RA de la app, para todos
- * ('punto', 'icono', 'mira') o 'visitante' (lo elige cada uno en los ajustes de la cámara).
- * Sale en GET /ajustes.
+ * Opción `pio_marcador`: cómo se marca cada lugar en la cámara RA de la app, igual para
+ * todos ('punto', 'icono', 'mira'). Solo se elige aquí. Sale en GET /ajustes.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,10 +21,9 @@ const PIO_OPCION_MARCADOR = 'pio_marcador';
 /** Marcadores de la cámara RA: valor => texto. */
 function pio_marcadores(): array {
 	return array(
-		'punto'     => __( 'Punto sin recuadro, unido a su etiqueta con una línea', 'pio' ),
-		'icono'     => __( 'Icono de su categoría', 'pio' ),
-		'mira'      => __( 'Recuadro de esquinas', 'pio' ),
-		'visitante' => __( 'Lo elige cada visitante en los ajustes de la cámara', 'pio' ),
+		'punto' => __( 'Punto sin recuadro, unido a su etiqueta con una línea', 'pio' ),
+		'icono' => __( 'Icono de su categoría', 'pio' ),
+		'mira'  => __( 'Recuadro de esquinas', 'pio' ),
 	);
 }
 
